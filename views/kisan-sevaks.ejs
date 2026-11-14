@@ -1,0 +1,37 @@
+<%- include('partials/top') %>
+<section class="page-head" style="--bg:url('/media/home/field.jpg')">
+  <div class="wrap">
+    <h1>DKC Kisan Sevaks · किसान सेवक</h1>
+    <p>List of Kisan Sevaks from whom you can buy our products · हमारे किसान सेवक</p>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap">
+    <div class="people">
+      <% sevaks.people.forEach(function (im, i) { %>
+        <a href="<%= im.src %>" data-lightbox="sevaks"><img src="<%= im.thumb %>" alt="Kisan Sevak, photo <%= i + 1 %>" loading="lazy" width="200" height="200"></a>
+      <% }) %>
+    </div>
+    <div class="grid sevaks">
+      <% sevaks.sevaks.forEach(function (s) { %>
+      <article class="card sevak">
+        <div class="card-body">
+          <p class="tag"><%= s.state %></p>
+          <h2><%= s.name %></h2>
+          <% if (s.person) { %><p class="card-sub"><%= s.person %></p><% } %>
+          <% s.lines.forEach(function (l) { %><p><%= l %></p><% }) %>
+          <% if (s.covers) { %><p><strong>Areas covered:</strong> <%= s.covers %></p><% } %>
+          <% if (s.languages) { %><p class="muted">Languages: <%= s.languages %></p><% } %>
+          <p class="sevak-contact">
+            <% s.phones.forEach(function (p) { %><a class="btn btn-small btn-ghost" href="tel:+91<%= p %>"><%= t('common.call') %> <%= formatPhone(p) %></a><% }) %>
+            <% if (s.whatsapp) { %><a class="btn btn-small" href="<%= wa('Hello! I want to buy DKC products.', '91' + s.whatsapp) %>" target="_blank" rel="noopener"><%= t('common.whatsapp') %></a><% } %>
+          </p>
+          <% if (s.email) { %><p><a href="mailto:<%= s.email %>"><%= s.email %></a></p><% } %>
+          <% if (s.payQr) { %><p><a class="link-btn" href="<%= s.payQr %>" data-lightbox="qr-<%= s.key %>">View this Kisan Sevak's payment QR</a></p><% } %>
+        </div>
+      </article>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<%- include('partials/bottom') %>

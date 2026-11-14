@@ -1,0 +1,109 @@
+<%- include('partials/top') %>
+<%
+  var c = order.customer;
+  var selfUrl = url('/order/' + order.id) + '?k=' + order.token;
+  var waText = 'Order ' + order.id + ' | ' + c.name + ' | ' + money(order.totalPaise) +
+    (order.paid ? ' | PAID ' + (order.paid.transactionId || order.paid.reference || '') : ' | payment pending') +
+    ' | ' + order.items.map(function (i) { return i.qty + ' x ' + i.title; }).join(', ');
+%>
+<section class="section">
+  <div class="wrap narrow">
+    <div class="status status-<%= state %>" id="order-status">
+      <% if (state === 'paid') { %>
+        <span class="status-icon" aria-hidden="true">✓</span>
+        <h1><%= t('order.paid.title') %></h1>
+        <p><%= t('order.paid.sub') %></p>
+      <% } else if (state === 'pending') { %>
+        <span class="spinner" aria-hidden="true"></span>
+        <h1><%= t('order.pending.title') %></h1>
+        <p><%= t('order.pending.sub') %></p>
+      <% } else if (state === 'verifying') { %>
+        <span class="status-icon" aria-hidden="true">⏳</span>
+        <h1><%= t('order.verifying.title') %></h1>
+        <p><%= t('order.verifying.sub') %></p>
+        <p><strong><%= t('order.yourref') %>:</strong> <%= order.upi.utr %></p>
+      <% } else if (state === 'failed') { %>
+        <span class="status-icon" aria-hidden="true">!</span>
+        <h1><%= t('order.failed.title') %></h1>
+        <p><%= t('order.failed.sub') %></p>
+      <% } else if (state === 'cancelled') { %>
+        <span class="status-icon" aria-hidden="true">×</span>
+        <h1><%= t('order.cancelled.title') %></h1>
+      <% } else { %>
+        <span class="status-icon" aria-hidden="true">₹</span>
+        <h1><%= t('order.unpaid.title') %></h1>
+        <p><%= t('order.unpaid.sub') %></p>
+      <% } %>
+    </div>
+
+    <% if (state === 'failed' || state === 'unpaid' || state === 'verifying') { %>
+    <div class="pay-box">
+      <% if (state !== 'verifying') { %><h2><%= t('order.payoptions') %></h2><% } %>
+      <% if (phonepeReady && state !== 'verifying') { %>
+        <% if (phonepeTest) { %><p class="notice warn"><%= t('checkout.testmode') %></p><% } %>
+        <button class="btn btn-gold btn-block" type="button" id="retry-pay"><%= t('checkout.pay') %> · <%= money(order.totalPaise) %></button>
+        <p class="form-error" id="pay-error" role="alert" hidden></p>
+      <% } %>
+      <% if (upi) { %>
+      <div class="upi" id="upi">
+        <h3><%= t('upi.title') %></h3>
+        <div class="upi-grid">
+          <img class="upi-qr" src="<%= '/order/' + order.id + '/upi-qr.svg?k=' + order.token %>" alt="UPI QR code for <%= money(order.totalPaise) %>" width="240" height="240">
+          <div>
+            <p><%= t('upi.scan') %></p>
+            <dl class="kv">
+              <dt><%= t('order.amount') %></dt><dd><strong><%= money(order.totalPaise) %></strong></dd>
+              <dt><%= t('upi.id') %></dt><dd><code id="upi-id"><%= upi.id %></code> <button class="link-btn" type="button" data-copy="#upi-id">Copy</button></dd>
+              <dt><%= t('upi.payee') %></dt><dd><%= upi.payeeName %></dd>
+            </dl>
+            <a class="btn btn-ghost only-mobile" href="<%= upiPayLink %>"><%= t('upi.open') %></a>
+          </div>
+        </div>
+        <form class="utr-form" method="post" action="<%= url('/order/' + order.id + '/upi-utr') %>">
+          <input type="hidden" name="k" value="<%= order.token %>">
+          <p><%= t('upi.after') %></p>
+          <% if (utrError) { %><p class="form-error" role="alert"><%= t('upi.bad') %></p><% } %>
+          <div class="utr-row">
+            <label class="field"><span><%= t('upi.utr') %></span>
+              <input name="utr" inputmode="numeric" required minlength="8" maxlength="22" value="<%= upiSubmitted ? order.upi.utr : '' %>"></label>
+            <button class="btn" type="submit"><%= t('upi.submit') %></button>
+          </div>
+          <a class="wa-line" href="<%= wa(waText) %>" target="_blank" rel="noopener"><%= t('upi.orwhatsapp') %></a>
+        </form>
+      </div>
+      <% } %>
+    </div>
+    <% } %>
+
+    <div class="order-card">
+      <dl class="kv">
+        <dt><%= t('order.number') %></dt><dd><strong><%= order.id %></strong></dd>
+        <dt><%= t('order.date') %></dt><dd><%= new Date(order.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) %></dd>
+        <dt><%= t('order.amount') %></dt><dd><strong><%= money(order.totalPaise) %></strong></dd>
+        <% if (order.paid) { %>
+          <dt><%= t('order.mode') %></dt><dd><%= order.paid.method === 'UPI_QR' ? 'UPI QR' : 'PhonePe' + (order.paid.mode ? ' (' + order.paid.mode.replace(/_/g, ' ') + ')' : '') %></dd>
+          <% if (order.paid.transactionId) { %><dt><%= t('order.txn') %></dt><dd><%= order.paid.transactionId %></dd><% } %>
+          <% if (order.paid.method === 'UPI_QR') { %><dt><%= t('upi.utr') %></dt><dd><%= order.paid.utr %></dd><% } %>
+          <dt><%= t('order.fulfilment') %></dt><dd><%= t('fulfil.' + (order.fulfilment || 'NEW')) %></dd>
+          <% if (order.tracking) { %><dt><%= t('order.tracking') %></dt><dd><%= order.tracking %></dd><% } %>
+        <% } %>
+      </dl>
+      <h2><%= t('order.items') %></h2>
+      <table class="lines">
+        <% order.items.forEach(function (i) { %>
+          <tr><td><%= i.title %> <span class="muted">× <%= i.qty %></span></td><td class="num"><%= money(i.linePaise) %></td></tr>
+        <% }) %>
+        <tr><td><%= t('cart.shipping') %></td><td class="num"><%= order.shippingPaise ? money(order.shippingPaise) : '—' %></td></tr>
+        <tr class="total"><td><%= t('cart.total') %></td><td class="num"><%= money(order.totalPaise) %></td></tr>
+      </table>
+      <h2><%= t('order.shipto') %></h2>
+      <p><%= c.name %><br><%= c.address1 %><% if (c.address2) { %>, <%= c.address2 %><% } %><br><%= c.city %>, <%= c.state %> - <%= c.pincode %><br>+91 <%= c.mobile %></p>
+      <div class="btn-row">
+        <a class="btn btn-ghost" href="<%= wa(waText) %>" target="_blank" rel="noopener"><%= t('order.whatsapp') %></a>
+        <a class="btn btn-ghost" href="<%= url('/shop') %>"><%= t('cart.continue') %></a>
+      </div>
+      <p class="fine"><%= t('order.save') %> <%= t('order.help') %>: <a href="tel:+91<%= business.phones[0] %>"><%= formatPhone(business.phones[0]) %></a></p>
+    </div>
+  </div>
+</section>
+<%- include('partials/bottom', { scripts: ['/js/pay.js', '/js/order.js'] }) %>

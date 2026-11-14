@@ -1,0 +1,44 @@
+<%- include('partials/top') %>
+<section class="page-head" style="--bg:url('/media/contact/farmer-field.jpg')">
+  <div class="wrap">
+    <h1><%= t('contact.title') %></h1>
+    <p><%= t('contact.sub') %></p>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap split">
+    <div>
+      <h2><%= business.name %></h2>
+      <dl class="kv">
+        <dt><%= t('contact.callwa') %></dt>
+        <dd><% business.phones.forEach(function (p) { %><a href="tel:+91<%= p %>"><%= formatPhone(p) %></a><br><% }) %><%= business.landline %></dd>
+        <dt>Email</dt><dd><a href="mailto:<%= business.email %>"><%= business.email %></a></dd>
+        <dt><%= t('contact.address') %></dt><dd><%= business.address %></dd>
+        <dt>GSTIN</dt><dd><%= business.gst %></dd>
+      </dl>
+      <h3><%= t('home.hero.whatsapp') %></h3>
+      <div class="btn-row">
+        <% business.whatsappCatalogues.forEach(function (n) { %>
+          <a class="btn btn-small btn-ghost" href="https://wa.me/c/<%= n %>" target="_blank" rel="noopener">+<%= n.slice(0, 2) %> <%= n.slice(2, 7) %> <%= n.slice(7) %></a>
+        <% }) %>
+      </div>
+    </div>
+    <div>
+      <% if (sent) { %><p class="notice ok" role="status"><%= t('contact.thanks') %></p><% } %>
+      <% if (formError) { %><p class="form-error" role="alert"><%= t('contact.invalid') %></p><% } %>
+      <form class="card form-card" method="post" action="<%= url('/contact-us') %>">
+        <label class="field"><span><%= t('contact.name') %></span>
+          <input name="name" required maxlength="80" autocomplete="name" value="<%= values.name || '' %>"></label>
+        <label class="field"><span><%= t('contact.phone') %></span>
+          <input name="phone" type="tel" inputmode="numeric" required maxlength="14" autocomplete="tel-national" value="<%= values.phone || '' %>"></label>
+        <label class="field"><span><%= t('contact.email') %></span>
+          <input name="email" type="email" maxlength="120" autocomplete="email" value="<%= values.email || '' %>"></label>
+        <label class="field"><span><%= t('contact.message') %></span>
+          <textarea name="message" rows="5" required maxlength="2000"><%= values.message || '' %></textarea></label>
+        <label class="hp" aria-hidden="true">Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label>
+        <button class="btn" type="submit"><%= t('contact.send') %></button>
+      </form>
+    </div>
+  </div>
+</section>
+<%- include('partials/bottom') %>

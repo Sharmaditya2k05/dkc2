@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="<%= lang %>">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= title ? title + ' | ' + business.shortName : business.founder + ' | ' + business.name %></title>
+<% if (metaDescription) { %><meta name="description" content="<%= metaDescription %>"><% } %>
+<% if (noindex) { %><meta name="robots" content="noindex"><% } else { %><link rel="canonical" href="<%= siteUrl + (currentPath === '/' ? '/' : currentPath) %>"><% } %>
+<meta property="og:site_name" content="<%= business.name %>">
+<meta property="og:title" content="<%= title || business.name %>">
+<% if (metaDescription) { %><meta property="og:description" content="<%= metaDescription %>"><% } %>
+<meta property="og:image" content="<%= siteUrl + (ogImage || '/media/home/hero-banner.jpg') %>">
+<meta name="theme-color" content="#14432a">
+<link rel="icon" type="image/png" href="/media/brand/logo.png">
+<link rel="stylesheet" href="/css/site.css?v=5">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="strip">
+  <div class="wrap strip-in">
+    <span class="strip-text"><%= t('top.strip') %></span>
+    <span class="strip-phones">
+      <% business.phones.slice(0, 3).forEach(function (p) { %><a href="tel:+91<%= p %>"><%= formatPhone(p) %></a><% }) %>
+    </span>
+  </div>
+</div>
+<header class="site-header">
+  <div class="wrap header-in">
+    <a class="brand" href="<%= url('/') %>">
+      <img src="/media/brand/logo.png" alt="DKC" width="54" height="54">
+      <span class="brand-text">
+        <strong>DKC&amp;P Eco Formulations</strong>
+        <small><%= business.founder %> · <%= lang === 'hi' ? business.taglineHi : business.tagline %></small>
+      </span>
+    </a>
+    <div class="header-actions">
+      <a class="lang" href="<%= altLangUrl %>" lang="<%= lang === 'hi' ? 'en' : 'hi' %>"><%= lang === 'hi' ? 'English' : 'हिन्दी' %></a>
+      <a class="cart-link" href="<%= url('/cart') %>" aria-label="<%= t('nav.cart') %>">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 4h2.2l2.3 11.2a1.5 1.5 0 0 0 1.5 1.2h8.3a1.5 1.5 0 0 0 1.5-1.2L20.5 8H6.3M10 20.2h.01M17 20.2h.01"/></svg>
+        <span class="cart-count" data-cart-count hidden>0</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+        <span></span><span></span><span></span><b class="sr"><%= t('nav.menu') %></b>
+      </button>
+    </div>
+  </div>
+  <nav class="site-nav" id="site-nav" aria-label="Main">
+    <div class="wrap nav-in">
+      <% nav.forEach(function (n) { %>
+        <a href="<%= url(n.path) %>"<% if (currentPath === n.path || (n.path === '/shop' && currentPath.indexOf('/product/') === 0)) { %> aria-current="page"<% } %>><%= t(n.key) %></a>
+      <% }) %>
+    </div>
+  </nav>
+</header>
+<main id="main">

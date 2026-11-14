@@ -1,0 +1,9 @@
+<%- include('partials/top') %>
+<section class="section">
+  <div class="wrap narrow">
+    <h1><%= policy.title %></h1>
+    <div class="prose"><%- policy.html %></div>
+    <p class="muted"><%= business.name %> · <%= business.address %> · <a href="mailto:<%= business.email %>"><%= business.email %></a></p>
+  </div>
+</section>
+<%- include('partials/bottom') %>

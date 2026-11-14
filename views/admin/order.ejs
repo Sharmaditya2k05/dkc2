@@ -1,0 +1,93 @@
+<%- include('_top') %>
+<% var c = o.customer; var ist = function (d) { return d ? new Date(d).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) : ''; }; %>
+<p><a href="/admin">← All orders</a></p>
+<h1>Order <%= o.id %>
+  <% if (o.status === 'PAID') { %><span class="pill pill-ok">Paid</span><% } else if (o.status === 'CANCELLED') { %><span class="pill">Cancelled</span><% } else { %><span class="pill pill-warn">Not paid</span><% } %>
+  <% if (o.flag) { %><span class="pill pill-bad"><%= o.flag %></span><% } %>
+</h1>
+<% if (saved) { %><p class="notice ok" role="status">Saved.</p><% } %>
+<% if (msg) { %><p class="form-error" role="alert"><%= msg %></p><% } %>
+<% if (o.flag === 'AMOUNT_MISMATCH') { %><p class="form-error">PhonePe reported a paid amount different from the order total. Check the PhonePe dashboard before dispatching.</p><% } %>
+<% if (o.flag === 'DUPLICATE_PAYMENT') { %><p class="form-error">This order was paid more than once. Refund the extra payment from the PhonePe dashboard.</p><% } %>
+
+<div class="admin-grid">
+  <section class="card pad">
+    <h2>Customer</h2>
+    <p><strong><%= c.name %></strong><br>
+      <a href="tel:+91<%= c.mobile %>">+91 <%= c.mobile %></a>
+      · <a href="https://wa.me/91<%= c.mobile %>?text=<%= encodeURIComponent('Namaste ' + c.name + ', regarding your DKC order ' + o.id + ': ') %>" target="_blank" rel="noopener">WhatsApp</a>
+      <% if (c.email) { %><br><a href="mailto:<%= c.email %>"><%= c.email %></a><% } %></p>
+    <p><%= c.address1 %><% if (c.address2) { %><br><%= c.address2 %><% } %><br><%= c.city %>, <%= c.state %> - <%= c.pincode %></p>
+    <% if (c.notes) { %><p><strong>Customer note:</strong> <%= c.notes %></p><% } %>
+    <p class="muted">Placed <%= ist(o.createdAt) %> · <a href="<%= customerLink %>" target="_blank" rel="noopener">Customer's order page</a></p>
+  </section>
+
+  <section class="card pad">
+    <h2>Items</h2>
+    <table class="lines">
+      <% o.items.forEach(function (i) { %><tr><td><%= i.qty %> × <%= i.title %></td><td class="num"><%= money(i.linePaise) %></td></tr><% }) %>
+      <tr><td>Delivery</td><td class="num"><%= money(o.shippingPaise || 0) %></td></tr>
+      <tr class="total"><td>Total</td><td class="num"><%= money(o.totalPaise) %></td></tr>
+    </table>
+  </section>
+
+  <section class="card pad">
+    <h2>Payment</h2>
+    <% if (o.paid) { %>
+      <p><strong><%= o.paid.method === 'UPI_QR' ? 'UPI QR (confirmed by admin)' : 'PhonePe' %></strong> on <%= ist(o.paid.at) %><br>
+        <% if (o.paid.transactionId) { %>PhonePe transaction: <%= o.paid.transactionId %><br><% } %>
+        <% if (o.paid.mode) { %>Mode: <%= o.paid.mode %><br><% } %>
+        <% if (o.paid.utr) { %>UTR: <%= o.paid.utr %><br><% } %>
+        Reference: <%= o.paid.reference %></p>
+    <% } %>
+    <% if (o.upi && o.upi.utr && o.status !== 'PAID') { %>
+      <p class="notice warn">Customer says they paid by UPI QR. Reference they entered: <strong><%= o.upi.utr %></strong> (<%= ist(o.upi.submittedAt) %>). Check your bank or UPI app for <strong><%= money(o.totalPaise) %></strong> before confirming.</p>
+    <% } %>
+    <% if ((o.attempts || []).length) { %>
+      <table class="admin-table small">
+        <thead><tr><th>PhonePe attempt</th><th>Started</th><th>State</th><th>Transaction</th></tr></thead>
+        <tbody><% o.attempts.forEach(function (a) { %>
+          <tr><td><%= a.merchantOrderId %></td><td><%= ist(a.createdAt) %></td><td><%= a.state %><% if (a.errorCode) { %> (<%= a.errorCode %>)<% } %></td><td><%= a.transactionId || '' %> <%= a.paymentMode || '' %></td></tr>
+        <% }) %></tbody>
+      </table>
+      <form method="post" action="/admin/orders/<%= o.id %>/recheck" class="inline-form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn btn-small btn-ghost" type="submit">Recheck with PhonePe</button>
+      </form>
+    <% } else if (!o.paid) { %><p class="muted">No PhonePe payment was started for this order.</p><% } %>
+
+    <% if (o.status !== 'PAID') { %>
+    <form method="post" action="/admin/orders/<%= o.id %>/mark-paid" class="stack-form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <h3>Confirm a UPI QR payment</h3>
+      <label class="field"><span>UPI reference (UTR) from your bank statement</span>
+        <input name="utr" required minlength="8" maxlength="22" value="<%= o.upi && o.upi.utr ? o.upi.utr : '' %>"></label>
+      <label class="check"><input type="checkbox" name="confirm" value="yes" required> I have seen <%= money(o.totalPaise) %> received in the account</label>
+      <button class="btn btn-small" type="submit">Mark as paid</button>
+    </form>
+    <% } %>
+  </section>
+
+  <section class="card pad">
+    <h2>Delivery</h2>
+    <form method="post" action="/admin/orders/<%= o.id %>/fulfilment" class="stack-form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label class="field"><span>Status</span>
+        <select name="fulfilment">
+          <% FULFILMENT.forEach(function (f) { %><option value="<%= f %>"<%= (o.fulfilment || 'NEW') === f ? ' selected' : '' %>><%= f %></option><% }) %>
+        </select></label>
+      <label class="field"><span>Courier and tracking number (shown to the customer)</span>
+        <input name="tracking" maxlength="120" value="<%= o.tracking || '' %>"></label>
+      <label class="field"><span>Internal note</span>
+        <textarea name="adminNote" rows="2" maxlength="500"><%= o.adminNote || '' %></textarea></label>
+      <button class="btn btn-small" type="submit">Save</button>
+    </form>
+    <% if (o.status === 'PENDING_PAYMENT') { %>
+    <form method="post" action="/admin/orders/<%= o.id %>/cancel" class="inline-form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn btn-small btn-danger" type="submit">Cancel this unpaid order</button>
+    </form>
+    <% } %>
+  </section>
+</div>
+<%- include('_bottom') %>

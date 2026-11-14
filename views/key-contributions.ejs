@@ -1,0 +1,40 @@
+<%- include('partials/top') %>
+<section class="page-head" style="--bg:url('/media/home/terraces.jpg')">
+  <div class="wrap">
+    <h1><%= kc.title %></h1>
+    <p><%= kc.lead %></p>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap split">
+    <div class="timeline">
+      <% kc.items.forEach(function (it) { %>
+        <article>
+          <h2><%= it.h %></h2>
+          <p><%= it.p %></p>
+        </article>
+      <% }) %>
+    </div>
+    <aside class="sticky-side">
+      <img class="rounded" src="/media/key/portrait.jpg" alt="Dr. Krishan Chandra" loading="lazy" width="700" height="700">
+      <blockquote><%= kc.quote %></blockquote>
+    </aside>
+  </div>
+</section>
+<section class="section tint">
+  <div class="wrap">
+    <h2>Contributions for Farmers Seva · किसान सेवा</h2>
+    <% founder.contributions.forEach(function (p) { %><p><%= p %></p><% }) %>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap">
+    <h2><%= kc.galleryTitle %></h2>
+    <div class="grid photos">
+      <% gallery.forEach(function (im, i) { %>
+        <a href="<%= im.src %>" data-lightbox="journey"><img src="<%= im.thumb %>" alt="Dr. Krishan Chandra, photo <%= i + 1 %>" loading="lazy" width="520" height="390"></a>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<%- include('partials/bottom') %>

@@ -1,0 +1,9 @@
+<%- include('partials/top') %>
+<section class="section">
+  <div class="wrap narrow">
+    <h1><%= t('cart.title') %></h1>
+    <div id="cart-root" aria-live="polite"><p class="muted"><%= t('cart.loading') %></p></div>
+    <noscript><p class="notice">Please enable JavaScript to use the cart, or order on WhatsApp: <%= formatPhone(business.phones[0]) %></p></noscript>
+  </div>
+</section>
+<%- include('partials/bottom', { scripts: ['/js/cart.js'] }) %>

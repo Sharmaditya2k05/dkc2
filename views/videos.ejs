@@ -1,0 +1,23 @@
+<%- include('partials/top') %>
+<section class="page-head" style="--bg:url('/media/home/marigold.jpg')">
+  <div class="wrap">
+    <h1><%= t('nav.videos') %></h1>
+    <p><%= t('home.videos') %></p>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap">
+    <div class="grid videos">
+      <% videos.products.forEach(function (v) { %><%- include('partials/video', { v: v }) %><% }) %>
+    </div>
+  </div>
+</section>
+<section class="section tint">
+  <div class="wrap">
+    <h2>YouTube testimonials</h2>
+    <div class="grid videos">
+      <% videos.testimonials.forEach(function (v) { %><%- include('partials/video', { v: v }) %><% }) %>
+    </div>
+  </div>
+</section>
+<%- include('partials/bottom') %>

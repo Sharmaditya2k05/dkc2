@@ -1,0 +1,21 @@
+<%- include('partials/top') %>
+<section class="page-head" style="--bg:url('/media/home/terraces.jpg')">
+  <div class="wrap">
+    <h1><%= t('nav.certificates') %></h1>
+    <p>Registrations, trademarks and laboratory test reports for our products.</p>
+  </div>
+</section>
+<% certificates.forEach(function (g, gi) { %>
+<section class="section<%= gi % 2 ? ' tint' : '' %>">
+  <div class="wrap">
+    <h2><%= g.title %></h2>
+    <% if (g.note) { %><p class="muted"><%= g.note %></p><% } %>
+    <div class="grid docs">
+      <% g.images.forEach(function (im, i) { %>
+        <a href="<%= im.src %>" data-lightbox="cert-<%= gi %>"><img src="<%= im.thumb %>" alt="<%= g.title %>, document <%= i + 1 %>" loading="lazy" width="520" height="700"></a>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% }) %>
+<%- include('partials/bottom') %>

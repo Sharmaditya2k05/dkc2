@@ -1,0 +1,27 @@
+{
+  "orderPrefix": "DKC",
+  "firstOrderNumber": 10001,
+  "shipping": {
+    "flatPaise": 0,
+    "freeAbovePaise": 0,
+    "note": "Delivery charges, if any, are confirmed by our team on WhatsApp before dispatch.",
+    "noteHi": "डिलीवरी शुल्क (यदि लागू हो) हमारी टीम डिस्पैच से पहले व्हाट्सऐप पर बताएगी।"
+  },
+  "maxQuantityPerItem": 50,
+  "featured": [
+    "owdc-dkc-original-waste-decomposer",
+    "u-pro-dkc-plant-protein-mother-culture-dkc",
+    "paddy-special-dkc-dkc",
+    "npk-dkc-500ml",
+    "vam-dkc",
+    "tricho-dkc",
+    "ecofungib-dkc-revolutionary-solution",
+    "gaada-goumutra-dkc-1-litre-1"
+  ],
+  "upi": {
+    "enabled": true,
+    "id": "mab.037213000550243@axisbank",
+    "payeeName": "Dr Krishan Chandra",
+    "displayPhone": "9958012103"
+  }
+}

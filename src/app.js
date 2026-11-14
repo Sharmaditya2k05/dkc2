@@ -1,0 +1,329 @@
+'use strict';
+const path = require('path');
+const fs = require('fs');
+const express = require('express');
+const QRCode = require('qrcode');
+
+const config = require('./config');
+const content = require('./content');
+const { translator, clientStrings } = require('./i18n');
+const { loadCatalog, formatINR } = require('./catalog');
+const { createOrderStore, appendEnquiry } = require('./orders');
+const { createPhonePe } = require('./phonepe');
+const { createPayments } = require('./payments');
+const { validateCustomer, validateEnquiry } = require('./validate');
+const { rateLimit, sameOrigin, securityHeaders, safeEqual } = require('./security');
+const adminRoutes = require('./admin');
+
+const ROOT = path.join(__dirname, '..');
+
+function createApp(options = {}) {
+  const env = options.env || process.env;
+  const log = options.log || console;
+  const seedDir = path.join(ROOT, 'data'); // catalogue and page content shipped with the site
+  const dataDir = path.resolve(ROOT, options.dataDir || env.DATA_DIR || 'data'); // orders and enquiries
+  const siteUrl = String(env.SITE_URL || 'http://localhost:' + (env.PORT || 3000)).replace(/\/+$/, '');
+
+  const catalog = loadCatalog(seedDir);
+  const settings = catalog.settings;
+  const store = createOrderStore(dataDir, { prefix: settings.orderPrefix || 'DKC', firstNumber: settings.firstOrderNumber || 10001 });
+  const phonepe = createPhonePe(env, options.fetchImpl);
+  const payments = createPayments({ store, phonepe, siteUrl, log });
+  const upi = settings.upi && settings.upi.enabled && settings.upi.id ? settings.upi : null;
+
+  const readContent = (name) => JSON.parse(fs.readFileSync(path.join(seedDir, 'content', name), 'utf8'));
+  const certificates = readContent('certificates.json');
+  const gallery = readContent('gallery.json');
+  const sevaks = readContent('kisan-sevaks.json');
+
+  const app = express();
+  app.disable('x-powered-by');
+  if (String(env.TRUST_PROXY || '1') !== '0') app.set('trust proxy', 1);
+  app.set('view engine', 'ejs');
+  app.set('views', path.join(ROOT, 'views'));
+
+  let phonepeOrigins = [];
+  try {
+    if (!phonepe.production && env.PHONEPE_BASE_URL) phonepeOrigins = [new URL(phonepe.checkoutJs).origin];
+  } catch (e) { phonepeOrigins = []; }
+  app.use(securityHeaders({ phonepeOrigins }));
+
+  app.use(express.static(path.join(ROOT, 'public'), { maxAge: env.NODE_ENV === 'production' ? '7d' : 0, index: false }));
+  app.use(express.json({ limit: '60kb' }));
+  app.use(express.urlencoded({ extended: false, limit: '60kb' }));
+
+  // ---------------------------------------------------------------- language
+  // /hi/... serves the same pages with a Hindi interface.
+  app.use((req, res, next) => {
+    let lang = 'en';
+    if (req.url === '/hi' || req.url.startsWith('/hi/') || req.url.startsWith('/hi?')) {
+      lang = 'hi';
+      req.url = req.url.slice(3) || '/';
+      if (req.url[0] !== '/') req.url = '/' + req.url;
+    }
+    req.lang = lang;
+    const t = translator(lang);
+    const url = (p) => (lang === 'hi' ? (p === '/' ? '/hi' : '/hi' + p) : p);
+    const wa = (text, number) => 'https://wa.me/' + (number || config.business.whatsapp) + (text ? '?text=' + encodeURIComponent(text) : '');
+    Object.assign(res.locals, {
+      lang, t, url, wa, money: formatINR, business: config.business, nav: config.nav, footerLinks: config.footerLinks,
+      formatPhone: config.formatPhone, currentPath: req.path, siteUrl,
+      altLangUrl: lang === 'hi' ? req.path : (req.path === '/' ? '/hi' : '/hi' + req.path),
+      clientData: { lang, base: lang === 'hi' ? '/hi' : '', strings: clientStrings(lang), maxQty: catalog.maxQty },
+      pageData: null, metaDescription: null, ogImage: null, noindex: false, year: new Date().getFullYear(),
+    });
+    next();
+  });
+
+  const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+  const page = (view, locals) => (req, res) => res.render(view, typeof locals === 'function' ? locals(req, res) : locals || {});
+
+  // ------------------------------------------------------------------- pages
+  app.get('/', page('home', () => ({
+    title: null, featured: catalog.featured(), founder: content.founder,
+    priceList: catalog.products.filter((p) => p.pricePaise < 200000).slice(0, 14),
+    homeVideos: content.videos.home.map((id) => content.videos.products.find((v) => v.id === id)).filter(Boolean),
+    metaDescription: 'Original organic farming mother cultures by Dr. Krishan Chandra: OWDC waste decomposer, NPK, VAM, Tricho, Kachra Mitra and more. Order online with secure PhonePe payment.',
+  })));
+
+  app.get('/shop', page('shop', () => ({
+    title: 'Shop', products: catalog.products, collections: catalog.collections,
+    metaDescription: "Dr. Krishan Chandra's eco-friendly agricultural mother cultures for 100% organic farming. Buy online with secure payment.",
+  })));
+
+  app.get('/product/:slug', (req, res, next) => {
+    const p = catalog.get(req.params.slug);
+    if (!p) return next();
+    const related = catalog.products.filter((x) => x.slug !== p.slug).slice(0, 4);
+    res.render('product', {
+      title: p.title, product: p, related, metaDescription: p.summary, ogImage: p.images[0] ? p.images[0].src : null,
+      pageData: { slug: p.slug },
+    });
+  });
+
+  app.get('/cart', page('cart', { title: 'Cart', noindex: true }));
+
+  app.get('/checkout', page('checkout', () => ({
+    title: 'Checkout', noindex: true, states: config.INDIAN_STATES,
+    phonepeReady: phonepe.configured, phonepeTest: !phonepe.production, upiReady: Boolean(upi),
+    shippingNote: settings.shipping || {},
+    pageData: { checkoutJs: phonepe.configured ? phonepe.checkoutJs : null },
+  })));
+
+  app.get('/about-us', page('about', { title: 'About Us', founder: content.founder }));
+  app.get('/key-contributions', page('key-contributions', { title: 'Key Contributions', kc: content.keyContributions, founder: content.founder, gallery }));
+  app.get('/kachra-mitra-dkc', page('kachra-mitra', (req) => ({
+    title: 'Kachra Mitra-DKC', km: content.kachraMitra, kmProducts: content.kachraMitra.products.map(catalog.get).filter(Boolean),
+    metaDescription: 'Kachra Mitra DKC, an eco-friendly waste decomposition solution for organic composting and effective environmental waste management.',
+  })));
+  app.get('/our-kisan-sevaks', page('kisan-sevaks', { title: 'Our Kisan Sevaks', sevaks }));
+  app.get('/product-videos', page('videos', { title: 'Product Videos', videos: content.videos }));
+  app.get('/certificates', page('certificates', { title: 'Certificates', certificates }));
+  app.get('/contact-us', page('contact', (req) => ({ title: 'Contact Us', sent: req.query.sent === '1', formError: false, values: {} })));
+
+  for (const slug of Object.keys(content.policies)) {
+    app.get('/' + slug, page('policy', { title: content.policies[slug].title, policy: content.policies[slug] }));
+  }
+
+  const formLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 8 });
+  app.post('/contact-us', sameOrigin, formLimiter, (req, res) => {
+    // "website" is a hidden field real visitors never fill in.
+    if (req.body && req.body.website) return res.redirect(303, res.locals.url('/contact-us') + '?sent=1');
+    const v = validateEnquiry(req.body);
+    if (v.error) return res.status(400).render('contact', { title: 'Contact Us', sent: false, formError: true, values: v.values });
+    appendEnquiry(dataDir, Object.assign({ at: new Date().toISOString(), ip: req.ip }, v.enquiry));
+    res.redirect(303, res.locals.url('/contact-us') + '?sent=1');
+  });
+
+  // --------------------------------------------------------------- store API
+  const apiLimiter = rateLimit({ windowMs: 60 * 1000, max: 90 });
+  const checkoutLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 12 });
+
+  app.post('/api/quote', apiLimiter, (req, res) => {
+    const q = catalog.quote(req.body && req.body.items);
+    if (q.error) return res.status(400).json(q);
+    res.json(Object.assign(q, { shippingNote: req.body.lang === 'hi' ? (settings.shipping || {}).noteHi : (settings.shipping || {}).note }));
+  });
+
+  app.post('/api/checkout', sameOrigin, checkoutLimiter, async (req, res) => {
+    const body = req.body || {};
+    const q = catalog.quote(body.items);
+    if (q.error) return res.status(400).json(q);
+    const v = validateCustomer(body.customer);
+    if (v.errors) return res.status(400).json({ error: 'INVALID_CUSTOMER', fields: v.errors });
+    const method = body.method === 'UPI_QR' ? 'UPI_QR' : 'PHONEPE';
+    if (method === 'PHONEPE' && !phonepe.configured) return res.status(503).json({ error: 'PAYMENT_UNAVAILABLE' });
+    if (method === 'UPI_QR' && !upi) return res.status(503).json({ error: 'PAYMENT_UNAVAILABLE' });
+    if (q.totalPaise < 100) return res.status(400).json({ error: 'AMOUNT_TOO_SMALL' });
+
+    const order = store.create({
+      status: 'PENDING_PAYMENT', paymentMethod: method, lang: body.lang === 'hi' ? 'hi' : 'en',
+      customer: v.customer,
+      items: q.lines.map((l) => ({ slug: l.slug, title: l.title, qty: l.qty, unitPaise: l.unitPaise, linePaise: l.linePaise })),
+      subtotalPaise: q.subtotalPaise, shippingPaise: q.shippingPaise, totalPaise: q.totalPaise,
+      attempts: [],
+    });
+    const statusUrl = '/order/' + order.id + '?k=' + order.token;
+    if (method === 'UPI_QR') return res.json({ orderId: order.id, statusUrl, method });
+    try {
+      const attempt = await payments.startPhonePeAttempt(order.id);
+      res.json({ orderId: order.id, statusUrl, method, payPageUrl: attempt.payPageUrl });
+    } catch (e) {
+      log.error('[checkout] ' + order.id + ': ' + e.message, e.details || '');
+      res.status(502).json({ error: 'PAYMENT_START_FAILED', orderId: order.id, statusUrl });
+    }
+  });
+
+  // Loads an order only when the caller holds its secret link token.
+  function orderFromRequest(req) {
+    const o = store.get(req.params.id);
+    const k = String(req.query.k || (req.body && req.body.k) || '');
+    if (!o || !k || !safeEqual(k, o.token)) return null;
+    return o;
+  }
+
+  function publicOrder(o, state) {
+    return {
+      id: o.id, state, status: o.status, totalPaise: o.totalPaise, total: formatINR(o.totalPaise),
+      paid: o.paid ? { method: o.paid.method, transactionId: o.paid.transactionId || null, mode: o.paid.mode || null, at: o.paid.at } : null,
+      fulfilment: o.fulfilment || null, tracking: o.tracking || null,
+    };
+  }
+
+  app.get('/order/:id', async (req, res, next) => {
+    let o = orderFromRequest(req);
+    if (!o) return next();
+    try { o = (await payments.refreshOrder(o.id)) || o; } catch (e) { log.warn('[order] refresh failed: ' + e.message); }
+    const state = payments.displayState(o, { userCancelled: req.query.c === '1' });
+    res.set('Cache-Control', 'no-store');
+    res.render('order', {
+      title: 'Order ' + o.id, noindex: true, order: o, state,
+      phonepeReady: phonepe.configured, phonepeTest: !phonepe.production, upi, upiPayLink: upi ? upiLink(upi, o) : null,
+      upiSubmitted: Boolean(o.upi && o.upi.utr), utrError: req.query.utr === 'bad',
+      pageData: { orderId: o.id, k: o.token, state, checkoutJs: phonepe.configured ? phonepe.checkoutJs : null },
+    });
+  });
+
+  app.get('/api/order/:id/status', apiLimiter, async (req, res) => {
+    let o = orderFromRequest(req);
+    if (!o) return res.status(404).json({ error: 'NOT_FOUND' });
+    try { o = (await payments.refreshOrder(o.id)) || o; } catch (e) { log.warn('[order] refresh failed: ' + e.message); }
+    res.set('Cache-Control', 'no-store');
+    res.json(publicOrder(o, payments.displayState(o, { userCancelled: req.query.c === '1' })));
+  });
+
+  // "Pay now" on the order page: a fresh PhonePe attempt for the same order.
+  app.post('/api/order/:id/pay', sameOrigin, checkoutLimiter, async (req, res) => {
+    let o = orderFromRequest(req);
+    if (!o) return res.status(404).json({ error: 'NOT_FOUND' });
+    if (!phonepe.configured) return res.status(503).json({ error: 'PAYMENT_UNAVAILABLE' });
+    try {
+      o = (await payments.refreshOrder(o.id)) || o; // never open a second payment for an order that just got paid
+      if (o.status !== 'PENDING_PAYMENT') return res.status(409).json({ error: 'ORDER_NOT_PAYABLE', status: o.status });
+      const attempt = await payments.startPhonePeAttempt(o.id);
+      res.json({ payPageUrl: attempt.payPageUrl });
+    } catch (e) {
+      log.error('[pay] ' + o.id + ': ' + e.message, e.details || '');
+      res.status(502).json({ error: 'PAYMENT_START_FAILED' });
+    }
+  });
+
+  // UPI QR for this order, with the amount and order number filled in.
+  app.get('/order/:id/upi-qr.svg', wrap(async (req, res, next) => {
+    const o = orderFromRequest(req);
+    if (!o || !upi) return next();
+    const link = upiLink(upi, o);
+    const svg = await QRCode.toString(link, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
+    res.set('Cache-Control', 'no-store').type('image/svg+xml').send(svg);
+  }));
+
+  // Customer tells us the UPI reference (UTR) after paying by QR. An admin still verifies it.
+  app.post('/order/:id/upi-utr', sameOrigin, formLimiter, (req, res, next) => {
+    const o = orderFromRequest(req);
+    if (!o || !upi) return next();
+    const back = res.locals.url('/order/' + o.id) + '?k=' + o.token;
+    const utr = String((req.body && req.body.utr) || '').replace(/\s+/g, '');
+    if (!/^[A-Za-z0-9]{8,22}$/.test(utr)) return res.redirect(303, back + '&utr=bad');
+    if (o.status === 'PENDING_PAYMENT') {
+      store.update(o.id, (x) => {
+        x.paymentMethod = 'UPI_QR';
+        x.upi = { utr, submittedAt: new Date().toISOString() };
+      });
+    }
+    res.redirect(303, back);
+  });
+
+  // PhonePe server-to-server notification. The body only tells us which order
+  // to look at; the result always comes from the Order Status API.
+  app.post('/phonepe/webhook', async (req, res) => {
+    if (!phonepe.webhookAuthorised(req.get('authorization'))) return res.status(401).json({ error: 'UNAUTHORISED' });
+    const moid = req.body && req.body.payload && (req.body.payload.merchantOrderId || req.body.payload.originalMerchantOrderId);
+    const ref = store.idFromMerchantOrderId(moid);
+    if (ref) {
+      try { await payments.refreshOrder(ref.orderId, { only: String(moid) }); } catch (e) { log.warn('[webhook] ' + e.message); }
+    }
+    res.json({ ok: true });
+  });
+
+  app.get('/healthz', (req, res) => res.json({
+    ok: true, phonepe: phonepe.configured ? (phonepe.production ? 'production' : 'sandbox') : 'not-configured',
+    webhook: phonepe.webhookConfigured, upiQr: Boolean(upi), products: catalog.products.length,
+  }));
+
+  app.get('/robots.txt', (req, res) => res.type('text/plain').send(
+    'User-agent: *\nDisallow: /admin\nDisallow: /cart\nDisallow: /checkout\nDisallow: /order/\nDisallow: /api/\nSitemap: ' + siteUrl + '/sitemap.xml\n'));
+
+  app.get('/sitemap.xml', (req, res) => {
+    const paths = ['/', '/shop'].concat(config.nav.map((n) => n.path).filter((p) => p !== '/' && p !== '/shop'),
+      config.footerLinks.map((n) => n.path), catalog.products.map((p) => '/product/' + p.slug));
+    const urls = paths.map((p) => '<url><loc>' + siteUrl + p + '</loc></url>').join('');
+    res.type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls + '</urlset>');
+  });
+
+  // ------------------------------------------------------------------- admin
+  app.use('/admin', adminRoutes({ env, store, payments, phonepe, dataDir, catalog, upi }));
+
+  // ------------------------------------------- old addresses keep working
+  const moved = {
+    '/new-products': '/shop', '/farmer-services': '/our-kisan-sevaks', '/shop-now': '/shop',
+    '/kachra-mitra-dkc-': '/kachra-mitra-dkc', '/home': '/',
+  };
+  app.get('*', (req, res, next) => {
+    const p = decodeURIComponent(req.path).replace(/\/+$/, '') || '/';
+    if (moved[p]) return res.redirect(301, res.locals.url(moved[p]));
+    if (p.toLowerCase().startsWith('/shop-now')) return res.redirect(301, res.locals.url('/shop'));
+    const legacy = catalog.findLegacy(p.slice(1));
+    if (legacy) return res.redirect(301, res.locals.url('/product/' + legacy.slug));
+    next();
+  });
+
+  app.use((req, res) => {
+    if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'NOT_FOUND' });
+    res.status(404).render('not-found', { title: 'Page not found', noindex: true });
+  });
+
+  // eslint-disable-next-line no-unused-vars
+  app.use((err, req, res, next) => {
+    if (err && err.type === 'entity.parse.failed') return res.status(400).json({ error: 'BAD_JSON' });
+    if (err && err.type === 'entity.too.large') return res.status(413).json({ error: 'TOO_LARGE' });
+    log.error('[error] ' + req.method + ' ' + req.originalUrl + ': ' + (err && err.stack ? err.stack : err));
+    if (req.path.startsWith('/api/') || req.path.startsWith('/phonepe/')) return res.status(500).json({ error: 'SERVER_ERROR' });
+    res.status(500).render('not-found', { title: 'Something went wrong', noindex: true, serverError: true });
+  });
+
+  app.locals.services = { catalog, store, phonepe, payments, upi, dataDir };
+  return app;
+}
+
+function upiLink(upi, order) {
+  const params = [
+    'pa=' + encodeURIComponent(upi.id).replace(/%40/g, '@'),
+    'pn=' + encodeURIComponent(upi.payeeName || ''),
+    'am=' + (order.totalPaise / 100).toFixed(2),
+    'cu=INR',
+    'tn=' + encodeURIComponent('Order ' + order.id),
+  ];
+  return 'upi://pay?' + params.join('&');
+}
+
+module.exports = { createApp, upiLink };

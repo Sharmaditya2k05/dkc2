@@ -1,0 +1,103 @@
+<%- include('partials/top') %>
+<section class="hero">
+  <div class="wrap hero-in">
+    <div class="hero-copy">
+      <p class="eyebrow"><%= business.founder %> · <%= business.tagline %> · <%= business.taglineHi %></p>
+      <h1><%= t('home.hero.title') %></h1>
+      <p class="lead"><%= t('home.hero.sub') %></p>
+      <div class="btn-row">
+        <a class="btn btn-gold" href="<%= url('/shop') %>"><%= t('home.hero.cta') %></a>
+        <a class="btn btn-ghost-light" href="<%= wa("Hello! I came across Dr Krishan Chandra's DKC&P mother cultures and would like to purchase.") %>" target="_blank" rel="noopener"><%= t('home.hero.whatsapp') %></a>
+      </div>
+    </div>
+    <div class="hero-art">
+      <img src="/media/home/hero-banner.jpg" alt="DKC&P Eco Formulations product range" width="1280" height="640">
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap quick-grid">
+    <a class="quick" href="<%= url('/shop') %>">
+      <strong><%= t('home.card.shop') %></strong><span><%= t('home.card.shop.sub') %></span>
+    </a>
+    <a class="quick" href="<%= url('/key-contributions') %>">
+      <strong><%= t('home.card.contrib') %></strong><span><%= t('home.card.contrib.sub') %></span>
+    </a>
+    <a class="quick" href="<%= url('/our-kisan-sevaks') %>">
+      <strong><%= t('home.card.sevaks') %></strong><span><%= t('home.card.sevaks.sub') %></span>
+    </a>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <h2><%= t('home.featured') %></h2>
+      <a class="more" href="<%= url('/shop') %>"><%= t('home.viewall') %> →</a>
+    </div>
+    <div class="grid products">
+      <% featured.forEach(function (p) { %><%- include('partials/product-card', { p: p }) %><% }) %>
+    </div>
+  </div>
+</section>
+
+<section class="section tint">
+  <div class="wrap how">
+    <div>
+      <h2><%= t('home.how.title') %></h2>
+      <ol class="steps">
+        <li><%= t('home.how.1') %></li>
+        <li><%= t('home.how.2') %></li>
+        <li><%= t('home.how.3') %></li>
+        <li><%= t('home.how.4') %></li>
+      </ol>
+      <p class="muted"><%= t('contact.callwa') %>:
+        <% business.phones.forEach(function (p, i) { %><a href="tel:+91<%= p %>"><%= formatPhone(p) %></a><%= i < business.phones.length - 1 ? ', ' : '' %><% }) %>
+      </p>
+    </div>
+    <img class="rounded" src="/media/home/organic-promo.jpg" alt="100% organic farming with DKC mother cultures" loading="lazy" width="900" height="900">
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap founder">
+    <div class="founder-photos">
+      <img class="rounded" src="/media/home/dr-in-lab.jpg" alt="Dr. Krishan Chandra in the laboratory" loading="lazy" width="600" height="800">
+      <img class="rounded" src="/media/home/dr-at-desk.jpg" alt="Dr. Krishan Chandra" loading="lazy" width="600" height="400">
+    </div>
+    <div>
+      <h2><%= t('home.meet') %></h2>
+      <p><%= founder.background %></p>
+      <p><%= founder.approach %></p>
+      <div class="btn-row">
+        <a class="btn" href="<%= url('/key-contributions') %>"><%= t('home.more') %></a>
+        <a class="btn btn-ghost" href="<%= wa("Hello! I came across Dr Krishan Chandra's DKC&P mother cultures and would like to purchase.") %>" target="_blank" rel="noopener"><%= t('home.connect') %></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section tint">
+  <div class="wrap">
+    <div class="section-head"><h2><%= t('home.pricelist') %></h2><span class="muted"><%= t('shop.incl') %></span></div>
+    <ul class="pricelist">
+      <% priceList.forEach(function (p) { %>
+        <li><a href="<%= url('/product/' + p.slug) %>"><span><%= p.title %></span><b><%= money(p.pricePaise) %></b></a></li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <h2><%= t('home.videos') %></h2>
+      <a class="more" href="<%= url('/product-videos') %>"><%= t('nav.videos') %> →</a>
+    </div>
+    <div class="grid videos">
+      <% homeVideos.forEach(function (v) { %><%- include('partials/video', { v: v }) %><% }) %>
+    </div>
+  </div>
+</section>
+<%- include('partials/bottom') %>

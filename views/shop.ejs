@@ -1,0 +1,27 @@
+<%- include('partials/top') %>
+<section class="page-head" style="--bg:url('/media/shop/boxes.jpg')">
+  <div class="wrap">
+    <h1><%= t('shop.title') %></h1>
+    <p><%= t('shop.intro') %></p>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap">
+    <div class="shop-tools">
+      <div class="chips" role="group" aria-label="Filter">
+        <button class="chip is-on" type="button" data-filter=""><%= t('shop.all') %></button>
+        <% collections.forEach(function (c) { %><button class="chip" type="button" data-filter="<%= c %>"><%= c %></button><% }) %>
+      </div>
+      <label class="search">
+        <span class="sr"><%= t('shop.search') %></span>
+        <input type="search" id="shop-search" placeholder="<%= t('shop.search') %>" autocomplete="off">
+      </label>
+    </div>
+    <div class="grid products" id="shop-grid">
+      <% products.forEach(function (p) { %><%- include('partials/product-card', { p: p }) %><% }) %>
+    </div>
+    <p class="empty" id="shop-empty" hidden><%= t('shop.none') %></p>
+    <p class="muted center"><%= t('shop.incl') %></p>
+  </div>
+</section>
+<%- include('partials/bottom') %>

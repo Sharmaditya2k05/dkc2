@@ -1,0 +1,46 @@
+<%- include('_top') %>
+<h1>Orders</h1>
+<p class="admin-meta">
+  <span class="pill <%= gateway.indexOf('LIVE') > -1 ? 'pill-ok' : 'pill-warn' %>"><%= gateway %></span>
+  <span class="pill <%= webhook ? 'pill-ok' : 'pill-warn' %>">Webhook: <%= webhook ? 'configured' : 'not configured' %></span>
+  <span class="pill <%= upi ? 'pill-ok' : '' %>">UPI QR: <%= upi ? upi.id : 'off' %></span>
+</p>
+<div class="stats">
+  <a class="stat" href="/admin?status=PAID"><b><%= counts.PAID %></b><span>Paid</span></a>
+  <div class="stat"><b><%= counts.toShip %></b><span>Paid, to dispatch</span></div>
+  <a class="stat<%= counts.upiClaims ? ' stat-alert' : '' %>" href="/admin?status=PENDING_PAYMENT"><b><%= counts.upiClaims %></b><span>UPI payments to verify</span></a>
+  <a class="stat" href="/admin?status=PENDING_PAYMENT"><b><%= counts.PENDING_PAYMENT %></b><span>Not paid</span></a>
+</div>
+<p class="chips">
+  <a class="chip<%= !filter ? ' is-on' : '' %>" href="/admin">All</a>
+  <a class="chip<%= filter === 'PAID' ? ' is-on' : '' %>" href="/admin?status=PAID">Paid</a>
+  <a class="chip<%= filter === 'PENDING_PAYMENT' ? ' is-on' : '' %>" href="/admin?status=PENDING_PAYMENT">Not paid</a>
+  <a class="chip<%= filter === 'CANCELLED' ? ' is-on' : '' %>" href="/admin?status=CANCELLED">Cancelled</a>
+</p>
+<% if (!orders.length) { %><p class="empty">No orders yet.</p><% } else { %>
+<div class="table-scroll">
+<table class="admin-table">
+  <thead><tr><th>Order</th><th>Date (IST)</th><th>Customer</th><th>Items</th><th class="num">Total</th><th>Payment</th><th>Delivery</th></tr></thead>
+  <tbody>
+  <% orders.forEach(function (s) { var o = s.o; %>
+    <tr>
+      <td><a href="/admin/orders/<%= o.id %>"><strong><%= o.id %></strong></a><% if (o.flag) { %><br><span class="pill pill-bad"><%= o.flag %></span><% } %></td>
+      <td><%= new Date(o.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) %></td>
+      <td><%= o.customer.name %><br><span class="muted"><%= o.customer.mobile %> · <%= o.customer.city %>, <%= o.customer.state %></span></td>
+      <td><%= o.items.map(function (i) { return i.qty + ' × ' + i.title; }).join('; ').slice(0, 90) %></td>
+      <td class="num"><%= money(o.totalPaise) %></td>
+      <td>
+        <% if (o.status === 'PAID') { %><span class="pill pill-ok">Paid · <%= o.paid.method === 'UPI_QR' ? 'UPI QR' : 'PhonePe' %></span>
+        <% } else if (o.status === 'CANCELLED') { %><span class="pill">Cancelled</span>
+        <% } else if (s.upiClaim) { %><span class="pill pill-bad">Verify UPI: <%= o.upi.utr %></span>
+        <% } else if (s.openAttempt) { %><span class="pill pill-warn">PhonePe in progress</span>
+        <% } else { %><span class="pill pill-warn">Not paid</span><% } %>
+      </td>
+      <td><%= o.status === 'PAID' ? (o.fulfilment || 'NEW') : '' %><% if (o.tracking) { %><br><span class="muted"><%= o.tracking %></span><% } %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<% } %>
+<%- include('_bottom') %>

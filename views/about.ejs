@@ -1,0 +1,31 @@
+<%- include('partials/top') %>
+<section class="page-head" style="--bg:url('/media/about/corn-field.jpg')">
+  <div class="wrap">
+    <h1><%= t('nav.about') %></h1>
+    <p>Guiding you towards sustainable organic farming</p>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap split">
+    <div>
+      <h2>Guiding you Towards Sustainable Organic Farming</h2>
+      <p><%= founder.background %></p>
+      <p class="tag">Trusted by Farmers · किसानों का भरोसा</p>
+    </div>
+    <img class="rounded" src="/media/about/portrait.jpg" alt="Dr. Krishan Chandra holding an OWDC bottle" loading="lazy" width="700" height="900">
+  </div>
+</section>
+<section class="section tint">
+  <div class="wrap split reverse">
+    <img class="rounded" src="/media/about/with-minister.jpg" alt="Dr. Krishan Chandra being honoured" loading="lazy" width="900" height="700">
+    <div>
+      <h2>Approach</h2>
+      <p><%= founder.approach %></p>
+      <div class="btn-row">
+        <a class="btn" href="<%= url('/key-contributions') %>"><%= t('nav.contributions') %></a>
+        <a class="btn btn-ghost" href="<%= url('/shop') %>"><%= t('home.hero.cta') %></a>
+      </div>
+    </div>
+  </div>
+</section>
+<%- include('partials/bottom') %>

@@ -1,0 +1,21 @@
+<%- include('_top') %>
+<h1>Enquiries</h1>
+<% if (!enquiries.length) { %><p class="empty">No enquiries yet.</p><% } else { %>
+<div class="table-scroll">
+<table class="admin-table">
+  <thead><tr><th>Date (IST)</th><th>Name</th><th>Phone</th><th>Email</th><th>Message</th></tr></thead>
+  <tbody>
+  <% enquiries.forEach(function (e) { %>
+    <tr>
+      <td><%= new Date(e.at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) %></td>
+      <td><%= e.name %></td>
+      <td><a href="tel:+91<%= e.phone %>"><%= e.phone %></a> · <a href="https://wa.me/91<%= e.phone %>" target="_blank" rel="noopener">WhatsApp</a></td>
+      <td><%= e.email || '' %></td>
+      <td class="pre"><%= e.message %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+</div>
+<% } %>
+<%- include('_bottom') %>

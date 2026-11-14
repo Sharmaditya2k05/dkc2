@@ -1,0 +1,17 @@
+<%- include('partials/top') %>
+<section class="section">
+  <div class="wrap narrow center">
+    <% if (typeof serverError !== 'undefined' && serverError) { %>
+      <h1>Something went wrong</h1>
+      <p>Please try again in a minute, or contact us on WhatsApp.</p>
+    <% } else { %>
+      <h1><%= t('common.notfound') %></h1>
+      <p><%= t('common.notfound.sub') %></p>
+    <% } %>
+    <div class="btn-row center">
+      <a class="btn" href="<%= url('/') %>"><%= t('common.gohome') %></a>
+      <a class="btn btn-ghost" href="<%= url('/shop') %>"><%= t('nav.shop') %></a>
+    </div>
+  </div>
+</section>
+<%- include('partials/bottom') %>

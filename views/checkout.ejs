@@ -1,0 +1,72 @@
+<%- include('partials/top') %>
+<section class="section">
+  <div class="wrap">
+    <h1><%= t('checkout.title') %></h1>
+    <% if (phonepeReady && phonepeTest) { %><p class="notice warn"><%= t('checkout.testmode') %></p><% } %>
+    <% if (!phonepeReady && !upiReady) { %>
+      <p class="notice"><%= t('checkout.unavailable') %></p>
+      <p><a class="btn" href="<%= wa('Hello! I would like to place an order.') %>" target="_blank" rel="noopener"><%= t('home.hero.whatsapp') %></a></p>
+    <% } else { %>
+    <form class="checkout" id="checkout-form" novalidate>
+      <div class="checkout-main">
+        <fieldset>
+          <legend><%= t('checkout.contact') %></legend>
+          <label class="field"><span><%= t('checkout.name') %></span>
+            <input name="name" autocomplete="name" required maxlength="80"></label>
+          <label class="field"><span><%= t('checkout.mobile') %></span>
+            <input name="mobile" type="tel" inputmode="numeric" autocomplete="tel-national" required maxlength="14" placeholder="98XXXXXXXX"></label>
+          <label class="field"><span><%= t('checkout.email') %></span>
+            <input name="email" type="email" autocomplete="email" maxlength="120"></label>
+        </fieldset>
+        <fieldset>
+          <legend><%= t('checkout.address') %></legend>
+          <label class="field"><span><%= t('checkout.address1') %></span>
+            <input name="address1" autocomplete="address-line1" required maxlength="200"></label>
+          <label class="field"><span><%= t('checkout.address2') %></span>
+            <input name="address2" autocomplete="address-line2" maxlength="200"></label>
+          <div class="field-row">
+            <label class="field"><span><%= t('checkout.city') %></span>
+              <input name="city" autocomplete="address-level2" required maxlength="60"></label>
+            <label class="field"><span><%= t('checkout.pincode') %></span>
+              <input name="pincode" inputmode="numeric" autocomplete="postal-code" required maxlength="6" pattern="[1-9][0-9]{5}"></label>
+          </div>
+          <label class="field"><span><%= t('checkout.state') %></span>
+            <select name="state" autocomplete="address-level1" required>
+              <option value=""><%= t('checkout.choose') %></option>
+              <% states.forEach(function (s) { %><option><%= s %></option><% }) %>
+            </select></label>
+          <label class="field"><span><%= t('checkout.notes') %></span>
+            <textarea name="notes" rows="2" maxlength="500"></textarea></label>
+        </fieldset>
+        <fieldset>
+          <legend><%= t('pay.method') %></legend>
+          <% if (phonepeReady) { %>
+          <label class="pay-option">
+            <input type="radio" name="method" value="PHONEPE" checked>
+            <span><strong><%= t('pay.phonepe') %></strong><small><%= t('pay.phonepe.sub') %></small></span>
+          </label>
+          <% } %>
+          <% if (upiReady) { %>
+          <label class="pay-option">
+            <input type="radio" name="method" value="UPI_QR"<%= phonepeReady ? '' : ' checked' %>>
+            <span><strong><%= t('pay.upiqr') %></strong><small><%= t('pay.upiqr.sub') %></small></span>
+          </label>
+          <% } %>
+        </fieldset>
+      </div>
+      <aside class="checkout-side">
+        <h2><%= t('checkout.summary') %></h2>
+        <div id="summary" aria-live="polite"><p class="muted"><%= t('cart.loading') %></p></div>
+        <p class="form-error" id="checkout-error" role="alert" hidden></p>
+        <button class="btn btn-gold btn-block" id="pay-btn" type="submit" disabled><%= phonepeReady ? t('checkout.pay') : t('pay.placeorder') %></button>
+        <p class="fine"><%= t('checkout.secure') %></p>
+        <p class="fine"><%= t('checkout.agree') %>
+          <a href="<%= url('/terms-and-conditions') %>" target="_blank"><%= t('nav.terms') %></a> ·
+          <a href="<%= url('/refund-policy') %>" target="_blank"><%= t('nav.refund') %></a> ·
+          <a href="<%= url('/shipping-policy') %>" target="_blank"><%= t('nav.shipping') %></a></p>
+      </aside>
+    </form>
+    <% } %>
+  </div>
+</section>
+<%- include('partials/bottom', { scripts: ['/js/pay.js', '/js/checkout.js'] }) %>

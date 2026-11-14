@@ -1,0 +1,65 @@
+<%- include('partials/top') %>
+<section class="section">
+  <div class="wrap">
+    <p class="crumbs"><a href="<%= url('/shop') %>"><%= t('nav.shop') %></a> <span aria-hidden="true">›</span> <%= product.title %></p>
+    <div class="product">
+      <div class="gallery">
+        <% if (product.images[0]) { %>
+        <a class="gallery-main" href="<%= product.images[0].src %>" data-lightbox="product">
+          <img id="gallery-main" src="<%= product.images[0].src %>" alt="<%= product.title %>" width="1000" height="1000">
+        </a>
+        <% } %>
+        <% if (product.images.length > 1) { %>
+        <div class="thumbs">
+          <% product.images.forEach(function (im, i) { %>
+            <a href="<%= im.src %>" data-lightbox="product" data-thumb<%= i === 0 ? ' class="is-on"' : '' %>><img src="<%= im.thumb %>" alt="" loading="lazy" width="96" height="96"></a>
+          <% }) %>
+        </div>
+        <% } %>
+      </div>
+      <div class="buy">
+        <% if (product.ribbon) { %><span class="tag"><%= product.ribbon %></span><% } %>
+        <h1><%= product.title %></h1>
+        <% if (product.subtitle) { %><p class="lead"><%= product.subtitle %></p><% } %>
+        <p class="price big"><%= money(product.pricePaise) %> <small><%= t('shop.incl') %></small></p>
+        <% if (product.available) { %>
+        <div class="buy-row">
+          <label class="qty">
+            <span class="sr"><%= t('product.qty') %></span>
+            <button type="button" data-qty="-1" aria-label="-">−</button>
+            <input id="qty" type="number" inputmode="numeric" min="1" max="<%= clientData.maxQty %>" value="1">
+            <button type="button" data-qty="1" aria-label="+">+</button>
+          </label>
+          <button class="btn" type="button" data-add-to-cart="<%= product.slug %>" data-qty-from="#qty"><%= t('product.add') %></button>
+          <button class="btn btn-gold" type="button" data-add-to-cart="<%= product.slug %>" data-qty-from="#qty" data-then="<%= url('/checkout') %>"><%= t('product.buy') %></button>
+        </div>
+        <% } else { %>
+        <p class="notice"><%= t('product.unavailable') %></p>
+        <% } %>
+        <a class="wa-line" href="<%= wa('Hello! I want to know more about ' + product.title) %>" target="_blank" rel="noopener"><%= t('product.whatsapp') %></a>
+        <ul class="assure">
+          <li><%= t('home.how.3') %></li>
+          <li><%= t('home.how.4') %></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="product-detail">
+      <h2><%= t('product.details') %></h2>
+      <div class="prose"><%- product.descriptionHtml %></div>
+    </div>
+
+    <% if (product.videos.length) { %>
+    <h2><%= t('product.videos') %></h2>
+    <div class="grid videos">
+      <% product.videos.forEach(function (id) { %><%- include('partials/video', { v: { id: id, title: product.title } }) %><% }) %>
+    </div>
+    <% } %>
+
+    <h2 class="mt"><%= t('product.related') %></h2>
+    <div class="grid products">
+      <% related.forEach(function (p) { %><%- include('partials/product-card', { p: p }) %><% }) %>
+    </div>
+  </div>
+</section>
+<%- include('partials/bottom') %>

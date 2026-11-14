@@ -1,0 +1,240 @@
+{
+  "people": [
+    {
+      "src": "/media/sevaks/sevak-01.jpg",
+      "thumb": "/media/sevaks/sevak-01-t.jpg"
+    },
+    {
+      "src": "/media/sevaks/sevak-02.jpg",
+      "thumb": "/media/sevaks/sevak-02-t.jpg"
+    },
+    {
+      "src": "/media/sevaks/sevak-03.jpg",
+      "thumb": "/media/sevaks/sevak-03-t.jpg"
+    },
+    {
+      "src": "/media/sevaks/sevak-04.jpg",
+      "thumb": "/media/sevaks/sevak-04-t.jpg"
+    },
+    {
+      "src": "/media/sevaks/sevak-05.jpg",
+      "thumb": "/media/sevaks/sevak-05-t.jpg"
+    },
+    {
+      "src": "/media/sevaks/sevak-06.jpg",
+      "thumb": "/media/sevaks/sevak-06-t.jpg"
+    },
+    {
+      "src": "/media/sevaks/sevak-07.jpg",
+      "thumb": "/media/sevaks/sevak-07-t.jpg"
+    },
+    {
+      "src": "/media/sevaks/sevak-08.jpg",
+      "thumb": "/media/sevaks/sevak-08-t.jpg"
+    },
+    {
+      "src": "/media/sevaks/sevak-09.jpg",
+      "thumb": "/media/sevaks/sevak-09-t.jpg"
+    },
+    {
+      "src": "/media/sevaks/sevak-10.jpg",
+      "thumb": "/media/sevaks/sevak-10-t.jpg"
+    },
+    {
+      "src": "/media/sevaks/sevak-11.jpg",
+      "thumb": "/media/sevaks/sevak-11-t.jpg"
+    },
+    {
+      "src": "/media/sevaks/sevak-12.jpg",
+      "thumb": "/media/sevaks/sevak-12-t.jpg"
+    }
+  ],
+  "sevaks": [
+    {
+      "key": "bhuseva",
+      "name": "BHUSEVA Agri Solutions",
+      "person": "T Vijaya Laxmi",
+      "state": "Telangana",
+      "lines": [
+        "GSTIN: 36CGAPT6345P1ZO",
+        "5-4-1364, Road No 11, Sharada Nagar, Vanasthalipuram, Hyderabad - 500070"
+      ],
+      "phones": [
+        "9376223762",
+        "7650888877"
+      ],
+      "email": "sales@bhusevaagri.in",
+      "covers": "Kerala, Telangana, Andhra Pradesh, Tamil Nadu",
+      "payQr": "/media/sevaks/pay-bhuseva.jpg"
+    },
+    {
+      "key": "vibhuti",
+      "name": "Vibhuti Enterprises",
+      "person": "Girish Vibhuti",
+      "state": "Karnataka",
+      "lines": [
+        "Office: 3811, Mintec Systems, Shaniwar Peth, beside Revanna Lodge, Banahatti - 587311, Tal. Rabakavi-Banahatti, Dist. Bagalkot",
+        "Godown: No. 8244/A, Basement, near Mahalingaraya Temple, Old Water Tank Road, Banahatti - 587311",
+        "UPI ID: vibhutigirish@ybl"
+      ],
+      "phones": [
+        "9844811603"
+      ],
+      "whatsapp": "9844811603",
+      "email": "girishvibhuti.123@gmail.com",
+      "languages": "Kannada, English, Hindi",
+      "payQr": "/media/sevaks/pay-vibhuti.jpg"
+    },
+    {
+      "key": "sachin",
+      "name": "ASD Mart",
+      "person": "Sachin Chaurasiya",
+      "state": "Uttar Pradesh",
+      "lines": [
+        "Lucknow, Uttar Pradesh"
+      ],
+      "phones": [
+        "7703025009"
+      ],
+      "payQr": "/media/sevaks/pay-sachin.jpg"
+    },
+    {
+      "key": "dhairya",
+      "name": "Dhairya Enterprise",
+      "person": "Keyur Vekaria",
+      "state": "Gujarat",
+      "lines": [
+        "GSTIN: 24AGDPV9625M1ZR",
+        "Office: No. 213, Panorama Complex, opp. Bal Adalat, Gondal Road, Rajkot, Gujarat - 360002",
+        "Godown: Plot G 614/2, near Gate 2 and 3, Kalawad Road, Road B5, Metoda G.I.D.C., Village Metoda, Taluka Lodhika - 360021"
+      ],
+      "phones": [
+        "8000040407",
+        "9700735035",
+        "6354555109"
+      ],
+      "whatsapp": "9700735035",
+      "languages": "Gujarati, Hindi, English",
+      "payQr": "/media/sevaks/pay-dhairya.jpg"
+    },
+    {
+      "key": "swapnil",
+      "name": "Shah Trading Company",
+      "person": "Swapnil Shah",
+      "state": "Maharashtra",
+      "lines": [
+        "1113 Somwar Peth, Kagal, Dist. Kolhapur, Maharashtra - 416216"
+      ],
+      "phones": [
+        "9420776065"
+      ],
+      "email": "swapnil.shah4@gmail.com",
+      "languages": "Hindi, Marathi, English",
+      "payQr": "/media/sevaks/pay-swapnil.jpg"
+    },
+    {
+      "key": "krishna-amrut",
+      "name": "Krishna Amrut Green Herbal Products",
+      "person": "Prabhakar Ware",
+      "state": "Maharashtra",
+      "lines": [
+        "Ware Niwas, Chopada Layout, near Bus Stand, Ajanta Road, Buldana - 443001, Maharashtra"
+      ],
+      "phones": [
+        "9422940541",
+        "7020919938"
+      ],
+      "languages": "Marathi, Hindi",
+      "payQr": "/media/sevaks/pay-krishna-amrut.jpg"
+    },
+    {
+      "key": "amit-mahala",
+      "name": "Amit Mahala",
+      "person": null,
+      "state": "Haryana",
+      "lines": [
+        "Dadri Road, near 132 KV Power House, Loharu, District Bhiwani, Haryana - 127201"
+      ],
+      "phones": [
+        "9991477775",
+        "7027279798"
+      ],
+      "languages": "Hindi, English",
+      "payQr": "/media/sevaks/pay-amit-mahala.jpg"
+    },
+    {
+      "key": "gurudaya",
+      "name": "Gurudaya Organic",
+      "person": "Vivek Sharma",
+      "state": "Uttar Pradesh",
+      "lines": [
+        "Vill. Bhojpur, P.O. Baharpur, via Chandaus, Distt. Aligarh (U.P.) - 202132"
+      ],
+      "phones": [
+        "7535033507",
+        "9536033507"
+      ],
+      "languages": "Hindi",
+      "payQr": "/media/sevaks/pay-gurudaya.jpg"
+    },
+    {
+      "key": "malpani",
+      "name": "Shree Naturals (Malpani Trust)",
+      "person": "Prakash Malpani",
+      "state": "Madhya Pradesh",
+      "lines": [
+        "108, Nayagaon Cooperative Housing Society Ltd, Rampur, Jabalpur - 482008, M.P."
+      ],
+      "phones": [
+        "9425155032"
+      ],
+      "whatsapp": "9425157035",
+      "languages": "Hindi, English",
+      "payQr": "/media/sevaks/pay-malpani.jpg"
+    },
+    {
+      "key": "athavale",
+      "name": "Athavale Agro",
+      "person": "Mahesh Athavale",
+      "state": "Maharashtra",
+      "lines": [
+        "753 Sadashiv Peth, Rohan Complex, Kumthekar Road, Pune - 411030",
+        "Godown: \"OM\", Plot No. 137, Namdave Society, opp. Jayantrao Tilak Rose Garden, Sakharnagar No. 2, Pune - 411009"
+      ],
+      "phones": [
+        "9075012671"
+      ],
+      "whatsapp": "9623441795",
+      "languages": "Marathi",
+      "payQr": "/media/sevaks/pay-athavale.jpg"
+    },
+    {
+      "key": "pride",
+      "name": "PRIDE",
+      "person": "Amal Banerjee",
+      "state": "West Bengal",
+      "lines": [
+        "GSTN: 19AEGPB4936C1ZS",
+        "A/86, Baghajatin Colony, Kolkata - 700092"
+      ],
+      "phones": [
+        "9432012248"
+      ],
+      "email": "prideamal@gmail.com",
+      "payQr": "/media/sevaks/pay-pride.jpg"
+    },
+    {
+      "key": null,
+      "name": "M. V. Kanagarathinam",
+      "person": null,
+      "state": "Tamil Nadu",
+      "lines": [
+        "19, T.V.K 3rd Street, Chinna Modachur, Gobichettipalayam - 638476, Erode District, Tamil Nadu"
+      ],
+      "phones": [
+        "9361677887"
+      ],
+      "payQr": null
+    }
+  ]
+}

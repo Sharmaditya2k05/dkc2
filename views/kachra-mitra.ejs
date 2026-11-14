@@ -1,0 +1,46 @@
+<%- include('partials/top') %>
+<% var first = lang === 'hi' ? km.hi : km.en; var second = lang === 'hi' ? km.en : km.hi; %>
+<section class="page-head" style="--bg:url('/media/kachra/waste.jpg')">
+  <div class="wrap">
+    <h1><%= first.title %></h1>
+    <p><%= first.lead %></p>
+  </div>
+</section>
+<% [first, second].forEach(function (k, idx) { %>
+<section class="section<%= idx ? ' tint' : '' %>"<%= k === km.hi ? ' lang=hi' : ' lang=en' %>>
+  <div class="wrap split">
+    <div>
+      <% if (idx) { %><h2><%= k.title %></h2><p class="lead"><%= k.lead %></p><% } %>
+      <p class="tag"><%= k.sizes %></p>
+      <p><%= k.intro %></p>
+      <h2><%= k.featuresTitle %></h2>
+      <dl class="features">
+        <% k.features.forEach(function (f) { %><dt><%= f[0] %></dt><dd><%= f[1] %></dd><% }) %>
+      </dl>
+      <h2><%= k.howTitle %></h2>
+      <ol class="steps"><% k.how.forEach(function (s) { %><li><%= s %></li><% }) %></ol>
+      <p><%= k.closing %></p>
+      <h2><%= k.pricingTitle %></h2>
+      <ul><% k.pricing.forEach(function (s) { %><li><%= s %></li><% }) %></ul>
+    </div>
+    <aside class="sticky-side">
+      <% if (!idx) { %>
+        <img class="rounded" src="/media/kachra/can.jpg" alt="Kachra Mitra-DKC can" loading="lazy" width="700" height="900">
+        <% kmProducts.forEach(function (p) { %>
+          <a class="mini-product" href="<%= url('/product/' + p.slug) %>"><span><%= p.title %></span><b><%= money(p.pricePaise) %></b></a>
+        <% }) %>
+        <p class="muted"><%= t('contact.callwa') %>: <% business.phones.slice(0, 3).forEach(function (p, i) { %><a href="tel:+91<%= p %>"><%= formatPhone(p) %></a><%= i < 2 ? ', ' : '' %><% }) %></p>
+      <% } %>
+    </aside>
+  </div>
+</section>
+<% }) %>
+<section class="section">
+  <div class="wrap">
+    <h2><%= t('product.videos') %></h2>
+    <div class="grid videos">
+      <% km.videos.forEach(function (v) { %><%- include('partials/video', { v: v }) %><% }) %>
+    </div>
+  </div>
+</section>
+<%- include('partials/bottom') %>
