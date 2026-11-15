@@ -6,7 +6,7 @@ const QRCode = require('qrcode');
 
 const config = require('./config');
 const content = require('./content');
-const { translator, clientStrings } = require('./i18n');
+const { translator, clientStrings, LANGS, LANG_PREFIX, isLang } = require('./i18n');
 const { loadCatalog, formatINR } = require('./catalog');
 const { createOrderStore, appendEnquiry } = require('./orders');
 const { createStorage } = require('./storage');
@@ -15,6 +15,8 @@ const { createPayments } = require('./payments');
 const { validateCustomer, validateEnquiry } = require('./validate');
 const { rateLimit, sameOrigin, securityHeaders, safeEqual } = require('./security');
 const adminRoutes = require('./admin');
+const { buildKnowledge } = require('./knowledge');
+const { createAssistant } = require('./assistant');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -43,6 +45,15 @@ function createApp(options = {}) {
   const gallery = readContent('gallery.json');
   const sevaks = readContent('kisan-sevaks.json');
 
+  // Website assistant: answers questions from the site's own content.
+  const knowledge = buildKnowledge({
+    catalog, content, sevaks, certificates, business: config.business, settings, upi, phonepeReady: canPayOnline,
+    formatINR, formatPhone: config.formatPhone,
+  });
+  const assistant = createAssistant({
+    env, fetchImpl: options.groqFetch || options.fetchImpl, knowledge, business: config.business, formatPhone: config.formatPhone, log,
+  });
+
   const app = express();
   app.disable('x-powered-by');
   if (String(env.TRUST_PROXY || '1') !== '0') app.set('trust proxy', 1);
@@ -61,23 +72,28 @@ function createApp(options = {}) {
   app.use(express.urlencoded({ extended: false, limit: '60kb' }));
 
   // ---------------------------------------------------------------- language
-  // /hi/... serves the same pages with a Hindi interface.
+  // /hi/..., /mr/..., /gu/..., /bn/..., /ta/..., /kn/... serve the same pages
+  // with the interface in that language.
   app.use((req, res, next) => {
     let lang = 'en';
-    if (req.url === '/hi' || req.url.startsWith('/hi/') || req.url.startsWith('/hi?')) {
-      lang = 'hi';
-      req.url = req.url.slice(3) || '/';
+    const m = LANG_PREFIX.exec(req.url);
+    if (m) {
+      lang = m[1];
+      req.url = req.url.slice(m[0].length) || '/';
       if (req.url[0] !== '/') req.url = '/' + req.url;
     }
     req.lang = lang;
     const t = translator(lang);
-    const url = (p) => (lang === 'hi' ? (p === '/' ? '/hi' : '/hi' + p) : p);
+    const withLang = (code, p) => (code === 'en' ? p : (p === '/' ? '/' + code : '/' + code + p));
+    const url = (p) => withLang(lang, p);
     const wa = (text, number) => 'https://wa.me/' + (number || config.business.whatsapp) + (text ? '?text=' + encodeURIComponent(text) : '');
     Object.assign(res.locals, {
       lang, t, url, wa, money: formatINR, business: config.business, nav: config.nav, footerLinks: config.footerLinks,
       formatPhone: config.formatPhone, currentPath: req.path, siteUrl,
-      altLangUrl: lang === 'hi' ? req.path : (req.path === '/' ? '/hi' : '/hi' + req.path),
-      clientData: { lang, base: lang === 'hi' ? '/hi' : '', strings: clientStrings(lang), maxQty: catalog.maxQty },
+      langLinks: LANGS.map((l) => ({ code: l.code, name: l.name, href: withLang(l.code, req.path), current: l.code === lang })),
+      langName: LANGS.find((l) => l.code === lang).name,
+      assistantReady: assistant.configured,
+      clientData: { lang, base: lang === 'en' ? '' : '/' + lang, strings: clientStrings(lang), maxQty: catalog.maxQty },
       pageData: null, metaDescription: null, ogImage: null, noindex: false, year: new Date().getFullYear(),
     });
     next();
@@ -150,7 +166,11 @@ function createApp(options = {}) {
   app.post('/api/quote', apiLimiter, (req, res) => {
     const q = catalog.quote(req.body && req.body.items);
     if (q.error) return res.status(400).json(q);
-    res.json(Object.assign(q, { shippingNote: req.body.lang === 'hi' ? (settings.shipping || {}).noteHi : (settings.shipping || {}).note }));
+    const sh = settings.shipping || {};
+    const lang = isLang(req.body.lang) ? req.body.lang : 'en';
+    const local = translator(lang)('shipping.note');
+    const note = lang === 'hi' ? sh.noteHi : (lang !== 'en' && local !== 'shipping.note' ? local : sh.note);
+    res.json(Object.assign(q, { shippingNote: note || sh.note }));
   });
 
   app.post('/api/checkout', sameOrigin, checkoutLimiter, wrap(async (req, res) => {
@@ -166,7 +186,7 @@ function createApp(options = {}) {
     if (q.totalPaise < 100) return res.status(400).json({ error: 'AMOUNT_TOO_SMALL' });
 
     const order = await store.create({
-      status: 'PENDING_PAYMENT', paymentMethod: method, lang: body.lang === 'hi' ? 'hi' : 'en',
+      status: 'PENDING_PAYMENT', paymentMethod: method, lang: isLang(body.lang) ? body.lang : 'en',
       customer: v.customer,
       items: q.lines.map((l) => ({ slug: l.slug, title: l.title, qty: l.qty, unitPaise: l.unitPaise, linePaise: l.linePaise })),
       subtotalPaise: q.subtotalPaise, shippingPaise: q.shippingPaise, totalPaise: q.totalPaise,
@@ -180,6 +200,24 @@ function createApp(options = {}) {
     } catch (e) {
       log.error('[checkout] ' + order.id + ': ' + e.message, e.details || '');
       res.status(502).json({ error: 'PAYMENT_START_FAILED', orderId: order.id, statusUrl });
+    }
+  }));
+
+  // ------------------------------------------------------- website assistant
+  const assistantLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 20 });
+  app.post('/api/assistant', sameOrigin, assistantLimiter, wrap(async (req, res) => {
+    if (!assistant.configured) return res.status(503).json({ error: 'ASSISTANT_UNAVAILABLE' });
+    const body = req.body || {};
+    const message = typeof body.message === 'string' ? body.message.trim() : '';
+    if (!message || message.length > 600) return res.status(400).json({ error: 'BAD_MESSAGE' });
+    res.set('Cache-Control', 'no-store');
+    try {
+      const out = await assistant.answer({ message, history: body.history, lang: isLang(body.lang) ? body.lang : 'en' });
+      res.json({ answer: out.answer, sources: out.sources });
+    } catch (e) {
+      if (e.code === 'BUSY') return res.status(429).json({ error: 'ASSISTANT_BUSY' });
+      log.warn('[assistant] ' + e.message); // never the customer's words
+      res.status(502).json({ error: 'ASSISTANT_FAILED' });
     }
   }));
 
@@ -286,6 +324,7 @@ function createApp(options = {}) {
   app.get('/healthz', (req, res) => res.json({
     ok: true, phonepe: phonepe.configured ? (phonepe.production ? 'production' : 'sandbox') : 'not-configured',
     webhook: phonepe.webhookConfigured, upiQr: Boolean(upi), products: catalog.products.length, storage: storage.kind,
+    assistant: assistant.configured,
   }));
 
   app.get('/robots.txt', (req, res) => res.type('text/plain').send(
@@ -333,7 +372,7 @@ function createApp(options = {}) {
     res.status(500).render('not-found', { title: 'Something went wrong', noindex: true, serverError: true });
   });
 
-  app.locals.services = { catalog, store, storage, phonepe, payments, upi, dataDir };
+  app.locals.services = { catalog, store, storage, phonepe, payments, upi, dataDir, knowledge, assistant };
   return app;
 }
 

@@ -8,7 +8,8 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node --test \"test/**/*.test.js\"",
-    "fake-phonepe": "node tools/fake-phonepe.js"
+    "fake-phonepe": "node tools/fake-phonepe.js",
+    "fake-groq": "node tools/fake-groq.js"
   },
   "engines": {
     "node": ">=20"

@@ -59,6 +59,8 @@ npm test
 | `ADMIN_USER`, `ADMIN_PASSWORD` | Login for `/admin`. The admin area stays locked until a password is set. |
 | `DATA_DIR` | Folder where orders and enquiries are saved. Default `./data`. Back it up. Not used on Vercel. |
 | `CRON_SECRET` | Vercel only. Any long random value; lets Vercel's daily cron call the payment recheck. |
+| `GROQ_API_KEY` | Key for the website assistant, free from <https://console.groq.com/keys>. The chat box stays hidden until this is set. |
+| `GROQ_MODEL`, `GROQ_FAST_MODEL` | Optional. Comma-separated Groq model names, best first, for writing the answer and for the search step. |
 | `TRUST_PROXY` | Leave at `1` on normal hosting (the host's HTTPS proxy sits in front of the app). |
 
 The client secret and admin password live only in `.env` on the server. They are never sent to the browser and `.env` is excluded from git.
@@ -77,6 +79,27 @@ How payment confirmation works:
 * After the customer pays, and again when PhonePe calls the webhook, the site asks PhonePe's Order Status API directly. An order is marked paid only when PhonePe reports `COMPLETED` for the full order amount.
 * A background check every five minutes covers customers who close the browser early. The admin order page also has a **Recheck with PhonePe** button.
 * A payment for the wrong amount, or a second payment on the same order, is flagged in the admin area instead of being silently accepted.
+
+## Website assistant (chat box)
+
+A chat box on every page answers customer questions about products, usage, prices, payment, delivery and policies, in the language the customer writes in.
+
+* It answers only from what the site itself says. At start-up the product pages, policies, Kisan Sevak list, contact details and payment steps are cut into small passages (`src/knowledge.js`). For each question a small model turns the question into English search words, the best passages are looked up, and the main model writes the answer from those passages and the price list (`src/assistant.js`). If the site does not cover a question, the assistant says so and gives the phone numbers.
+* It cannot see orders or payments and does not take orders.
+* It runs on Groq's free plan, which limits requests and tokens per minute and per day for each model. When one model is at its limit the next one in `GROQ_MODEL` is used; when all are, the customer is asked to try again in a minute or use WhatsApp. For more traffic, upgrade the Groq plan; nothing in the site changes.
+* Questions are sent to Groq to prepare the answer. The site does not save them; the conversation is kept in the visitor's browser until the tab is closed. The Privacy Policy page says this.
+* To switch it on: create a key at <https://console.groq.com/keys>, put it in `GROQ_API_KEY` (in `.env`, or in Vercel's Environment Variables, then redeploy). `/healthz` shows `"assistant":true`.
+
+To try the chat box without a key, run the stand-in in a second terminal and add these two lines to `.env` (never on the live site). It is not an AI; it only shows which parts of the site were found for a question.
+
+```bash
+npm run fake-groq
+```
+
+```
+GROQ_BASE_URL=http://localhost:4200/openai/v1
+GROQ_API_KEY=local-fake
+```
 
 ## UPI QR payments
 
@@ -107,13 +130,14 @@ Refunds are made in the PhonePe Business dashboard; the site does not issue refu
 | About, key contributions, Kachra Mitra, videos, policies | `src/content.js` |
 | Kisan Sevaks, certificates, photo gallery | `data/content/*.json` and `public/media/` |
 | English and Hindi interface text | `src/i18n.js` |
+| Marathi, Gujarati, Bengali, Tamil and Kannada interface text | `src/locales/mr.js`, `gu.js`, `bn.js`, `ta.js`, `kn.js` |
 | Page layout | `views/*.ejs`, styles in `public/css/site.css` |
 
 Restart the site after changing files in `data/` or `src/`.
 
 **Delivery charge.** `shipping.flatPaise` is `0` because the old store did not publish a fixed charge. Set a flat amount in paise, and optionally `freeAbovePaise`, if delivery should be charged online.
 
-Every page is also available with a Hindi interface under `/hi` (for example `/hi/shop`).
+Every page is available in seven languages from the language menu in the header: English, Hindi (`/hi`), Marathi (`/mr`), Gujarati (`/gu`), Bengali (`/bn`), Tamil (`/ta`) and Kannada (`/kn`), for example `/ta/shop`. The menus, buttons, cart, checkout, order and contact pages are translated. Product descriptions, policies and the long pages stay as the business wrote them; the chat box can explain them in the customer's language. The translations were written with the site and should be read once by a native speaker of each language. To add a language, add it to `LANGS` in `src/i18n.js` and add a file in `src/locales`; a test fails if any text is missing.
 
 ## Putting it online
 
@@ -159,7 +183,7 @@ Vercel runs the site as a function with no writable disk, so orders and enquirie
 
 1. Import the GitHub repository at <https://vercel.com/new>. No build settings are needed; every push to `main` redeploys.
 2. In the project open **Storage**, create a **Blob** store, choose **Private** and the Mumbai region, and connect it to the project (all environments). This adds `BLOB_STORE_ID` to the project. The store must be private: it holds customer names, phone numbers and addresses.
-3. In **Settings, Environment Variables** add `ADMIN_USER`, `ADMIN_PASSWORD`, `CRON_SECRET`, and the PhonePe values when you have them. `SITE_URL` is only needed once a custom domain is attached; before that the site uses its `vercel.app` address.
+3. In **Settings, Environment Variables** add `ADMIN_USER`, `ADMIN_PASSWORD`, `CRON_SECRET`, `GROQ_API_KEY`, and the PhonePe values when you have them. `SITE_URL` is only needed once a custom domain is attached; before that the site uses its `vercel.app` address.
 4. Redeploy. `/healthz` should show `"storage":"blob"`. Until the Blob store is connected it shows `"storage":"none"`: the pages work but checkout is switched off.
 
 Differences on Vercel: the payment recheck runs once a day from Vercel Cron (`vercel.json`) instead of every five minutes; the webhook and the customer's order page still confirm payments straight away. Functions run in Mumbai (`bom1`). To back up orders, download the `orders/` folder from the Blob store in the Vercel dashboard, or use **Download CSV** in `/admin`.
@@ -190,6 +214,9 @@ src/phonepe.js       PhonePe API client (token, create payment, order status, we
 src/payments.js      rules for when an order becomes paid
 src/orders.js        orders and enquiries (one JSON document each)
 src/storage.js       where those documents live: a folder on disk, or Vercel Blob
+src/locales/         interface text for Marathi, Gujarati, Bengali, Tamil, Kannada
+src/knowledge.js     search over the site's own content, for the assistant
+src/assistant.js     the website assistant (Groq API)
 src/admin.js         admin area
 src/catalog.js       products, prices, cart totals
 views/               page templates (EJS)

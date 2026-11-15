@@ -1,7 +1,23 @@
 'use strict';
 
-// Interface text in English and Hindi. Long page content and product
-// descriptions are stored as written by the business (many are already bilingual).
+// Interface text. English and Hindi are in the table below; Marathi, Gujarati,
+// Bengali, Tamil and Kannada each have a file in ./locales. Long page content
+// and product descriptions are stored as written by the business (many are
+// already bilingual); the website assistant can explain them in any of these
+// languages.
+const LANGS = [
+  { code: 'en', name: 'English', english: 'English' },
+  { code: 'hi', name: 'हिन्दी', english: 'Hindi' },
+  { code: 'mr', name: 'मराठी', english: 'Marathi' },
+  { code: 'gu', name: 'ગુજરાતી', english: 'Gujarati' },
+  { code: 'bn', name: 'বাংলা', english: 'Bengali' },
+  { code: 'ta', name: 'தமிழ்', english: 'Tamil' },
+  { code: 'kn', name: 'ಕನ್ನಡ', english: 'Kannada' },
+];
+const LANG_CODES = LANGS.map((l) => l.code);
+// Matches a language prefix at the start of a path: "/ta", "/ta/shop", "/ta?x=1".
+const LANG_PREFIX = new RegExp('^/(' + LANG_CODES.filter((c) => c !== 'en').join('|') + ')(?=/|\\?|$)');
+
 const strings = {
   'nav.home': ['Home', 'होम'],
   'nav.shop': ['Shop', 'दुकान'],
@@ -18,6 +34,9 @@ const strings = {
   'nav.shipping': ['Shipping Policy', 'शिपिंग नीति'],
   'nav.menu': ['Menu', 'मेन्यू'],
   'nav.cart': ['Cart', 'कार्ट'],
+
+  'nav.language': ['Language', 'भाषा'],
+  'brand.tagline': ['For Farmers Seva', 'किसान सेवा'],
 
   'top.strip': ['Get 100% original products by Dr. Krishan Chandra. Call or WhatsApp to order:', 'डॉ. कृष्ण चंद्र जी के 100% ओरिजिनल उत्पाद प्राप्त करें। ऑर्डर के लिए कॉल / व्हाट्सऐप करें:'],
 
@@ -166,15 +185,45 @@ const strings = {
   'common.notfound.sub': ['The page you are looking for does not exist or has moved.', 'आप जो पेज ढूँढ रहे हैं वह मौजूद नहीं है या हट गया है।'],
   'common.gohome': ['Go to home page', 'होम पेज पर जाएँ'],
 
+  'chat.open': ['Ask a question', 'सवाल पूछें'],
+  'chat.title': ['DKC Assistant', 'DKC सहायक'],
+  'chat.sub': ['Products, how to use them, payment and delivery', 'उत्पाद, उपयोग विधि, भुगतान और डिलीवरी'],
+  'chat.welcome': ['Namaste! Ask me about our mother cultures, how to use them, prices, payment or delivery.', 'नमस्ते! हमारे मदर कल्चर, उनके उपयोग, कीमत, भुगतान या डिलीवरी के बारे में पूछें।'],
+  'chat.placeholder': ['Type your question', 'अपना सवाल लिखें'],
+  'chat.send': ['Send', 'भेजें'],
+  'chat.thinking': ['Finding the answer…', 'जवाब ढूँढ रहा हूँ…'],
+  'chat.error': ['Sorry, I could not answer right now. Please call or WhatsApp us.', 'क्षमा करें, अभी जवाब नहीं दे सका। कृपया हमें कॉल या व्हाट्सऐप करें।'],
+  'chat.busy': ['Many people are asking right now. Please try again in a minute, or WhatsApp us.', 'अभी बहुत लोग पूछ रहे हैं। एक मिनट बाद फिर कोशिश करें, या हमें व्हाट्सऐप करें।'],
+  'chat.note': ['Automatic answers from our product information. For advice on your own crop, please confirm with our team. Do not type payment details here.', 'ये जवाब हमारी उत्पाद जानकारी से अपने आप बनते हैं। अपनी फसल की सलाह के लिए हमारी टीम से पुष्टि करें। यहाँ भुगतान की जानकारी न लिखें।'],
+  'chat.more': ['Read more', 'और पढ़ें'],
+  'chat.clear': ['Start again', 'नई बातचीत'],
+  'chat.q1': ['Which product should I use for paddy?', 'धान के लिए कौन सा उत्पाद लूँ?'],
+  'chat.q2': ['How do I prepare and use OWDC?', 'OWDC कैसे तैयार और उपयोग करें?'],
+  'chat.q3': ['How can I pay and when will it be delivered?', 'भुगतान कैसे करें और डिलीवरी कब होगी?'],
+
   'fulfil.NEW': ['Order received', 'ऑर्डर प्राप्त'],
   'fulfil.PACKED': ['Packed', 'पैक हो गया'],
   'fulfil.SHIPPED': ['Shipped', 'भेज दिया गया'],
   'fulfil.DELIVERED': ['Delivered', 'डिलीवर हो गया'],
 };
 
+const locales = {
+  mr: require('./locales/mr'),
+  gu: require('./locales/gu'),
+  bn: require('./locales/bn'),
+  ta: require('./locales/ta'),
+  kn: require('./locales/kn'),
+};
+
+function isLang(code) {
+  return LANG_CODES.includes(code);
+}
+
 function translator(lang) {
+  const extra = locales[lang];
   const idx = lang === 'hi' ? 1 : 0;
   return function t(key) {
+    if (extra && extra[key]) return extra[key];
     const s = strings[key];
     if (!s) return key;
     return s[idx] || s[0];
@@ -186,10 +235,11 @@ function clientStrings(lang) {
   const t = translator(lang);
   const keys = ['product.added', 'product.viewcart', 'cart.empty', 'cart.continue', 'cart.item', 'cart.price', 'cart.total', 'cart.subtotal',
     'cart.shipping', 'cart.free', 'cart.remove', 'cart.checkout', 'cart.loading', 'product.qty', 'checkout.pay', 'checkout.paying',
-    'checkout.error', 'common.close', 'shop.none', 'order.retry', 'pay.placeorder', 'checkout.unavailable'];
+    'checkout.error', 'common.close', 'shop.none', 'order.retry', 'pay.placeorder', 'checkout.unavailable',
+    'chat.thinking', 'chat.error', 'chat.busy', 'chat.more', 'chat.welcome'];
   const out = {};
   for (const k of keys) out[k] = t(k);
   return out;
 }
 
-module.exports = { translator, clientStrings, strings };
+module.exports = { translator, clientStrings, strings, locales, LANGS, LANG_CODES, LANG_PREFIX, isLang };

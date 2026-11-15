@@ -68,7 +68,7 @@ function securityHeaders({ phonepeOrigins = [] } = {}) {
     "connect-src 'self' " + pp,
   ]).join('; ');
   return function headers(req, res, next) {
-    const isPayment = /^(\/hi)?\/(checkout|order\/)/.test(req.path);
+    const isPayment = /^(\/[a-z]{2})?\/(checkout|order\/)/.test(req.path);
     res.set('Content-Security-Policy', isPayment ? payment : normal);
     res.set('X-Content-Type-Options', 'nosniff');
     res.set('Referrer-Policy', 'strict-origin-when-cross-origin');

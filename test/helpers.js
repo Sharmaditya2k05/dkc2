@@ -39,7 +39,7 @@ function fakePhonePe() {
   return { state, fetchImpl };
 }
 
-async function startSite(envOverrides = {}) {
+async function startSite(envOverrides = {}, options = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dkcp-test-'));
   const pp = fakePhonePe();
   const env = Object.assign({
@@ -48,7 +48,7 @@ async function startSite(envOverrides = {}) {
     ADMIN_USER: 'admin', ADMIN_PASSWORD: 'correct horse battery', TRUST_PROXY: '0',
   }, envOverrides);
   const quiet = { warn() {}, error() {}, log() {} };
-  const app = createApp({ env, dataDir, fetchImpl: pp.fetchImpl, log: quiet });
+  const app = createApp(Object.assign({ env, dataDir, fetchImpl: pp.fetchImpl, log: quiet }, options));
   const server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
   const base = 'http://127.0.0.1:' + server.address().port;
   const services = app.locals.services;
