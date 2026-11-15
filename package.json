@@ -11,9 +11,10 @@
     "fake-phonepe": "node tools/fake-phonepe.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "dependencies": {
+    "@vercel/blob": "^2.9.0",
     "dotenv": "^16.4.5",
     "ejs": "^3.1.10",
     "express": "^4.21.2",

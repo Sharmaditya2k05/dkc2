@@ -14,7 +14,7 @@ The old sites are not touched by anything here. Keep them live until this one is
 
 ## Run it on your computer
 
-Needs Node.js 18 or newer.
+Needs Node.js 20 or newer.
 
 ```bash
 npm install
@@ -57,7 +57,8 @@ npm test
 | `PHONEPE_CLIENT_ID`, `PHONEPE_CLIENT_VERSION`, `PHONEPE_CLIENT_SECRET` | From the PhonePe Business dashboard, Developer Settings. Test mode and production have different values. |
 | `PHONEPE_WEBHOOK_USERNAME`, `PHONEPE_WEBHOOK_PASSWORD` | The username and password you choose when you create the webhook in the PhonePe dashboard. |
 | `ADMIN_USER`, `ADMIN_PASSWORD` | Login for `/admin`. The admin area stays locked until a password is set. |
-| `DATA_DIR` | Folder where orders and enquiries are saved. Default `./data`. Back it up. |
+| `DATA_DIR` | Folder where orders and enquiries are saved. Default `./data`. Back it up. Not used on Vercel. |
+| `CRON_SECRET` | Vercel only. Any long random value; lets Vercel's daily cron call the payment recheck. |
 | `TRUST_PROXY` | Leave at `1` on normal hosting (the host's HTTPS proxy sits in front of the app). |
 
 The client secret and admin password live only in `.env` on the server. They are never sent to the browser and `.env` is excluded from git.
@@ -116,12 +117,12 @@ Every page is also available with a Hindi interface under `/hi` (for example `/h
 
 ## Putting it online
 
-The site needs hosting that can run a Node.js application and keep files on disk. **GoDaddy Website Builder and Hostinger Website Builder cannot run it**; those products only host their own builder pages. Options:
+The site needs hosting that can run a Node.js application. **GoDaddy Website Builder and Hostinger Website Builder cannot run it**; those products only host their own builder pages. Orders are saved to a folder on disk, or on Vercel to a private Blob store. Options:
 
 **A. GoDaddy or Hostinger hosting with cPanel / hPanel "Node.js app" support**
 
 1. Upload the project folder without `node_modules` (File Manager or git).
-2. In the panel open **Setup Node.js App** (GoDaddy cPanel) or **Node.js** (Hostinger hPanel) and create an application: Node 18 or newer, application root = the uploaded folder, startup file = `server.js`.
+2. In the panel open **Setup Node.js App** (GoDaddy cPanel) or **Node.js** (Hostinger hPanel) and create an application: Node 20 or newer, application root = the uploaded folder, startup file = `server.js`.
 3. Run **NPM Install** from the panel.
 4. Add the `.env` values as environment variables in the panel, or create `.env` in the application root.
 5. Turn on the free SSL certificate for the domain, then restart the application.
@@ -152,6 +153,17 @@ Put Nginx or Caddy in front for HTTPS and proxy to port 3000.
 
 Start command `npm start`. Attach a persistent disk and point `DATA_DIR` at it, otherwise orders are lost on every redeploy.
 
+**D. Vercel**
+
+Vercel runs the site as a function with no writable disk, so orders and enquiries are kept in a **private Vercel Blob store** instead of the `data` folder. Nothing else changes.
+
+1. Import the GitHub repository at <https://vercel.com/new>. No build settings are needed; every push to `main` redeploys.
+2. In the project open **Storage**, create a **Blob** store, choose **Private** and the Mumbai region, and connect it to the project (all environments). This adds `BLOB_STORE_ID` to the project. The store must be private: it holds customer names, phone numbers and addresses.
+3. In **Settings, Environment Variables** add `ADMIN_USER`, `ADMIN_PASSWORD`, `CRON_SECRET`, and the PhonePe values when you have them. `SITE_URL` is only needed once a custom domain is attached; before that the site uses its `vercel.app` address.
+4. Redeploy. `/healthz` should show `"storage":"blob"`. Until the Blob store is connected it shows `"storage":"none"`: the pages work but checkout is switched off.
+
+Differences on Vercel: the payment recheck runs once a day from Vercel Cron (`vercel.json`) instead of every five minutes; the webhook and the customer's order page still confirm payments straight away. Functions run in Mumbai (`bom1`). To back up orders, download the `orders/` folder from the Blob store in the Vercel dashboard, or use **Download CSV** in `/admin`.
+
 ### Switching over without downtime
 
 1. Deploy to a temporary address first, for example `new.dkcpecoformulationspvtltd.com`, with `SITE_URL` set to that address.
@@ -176,12 +188,14 @@ server.js            entry point
 src/app.js           routes: pages, cart and checkout API, order page, webhook
 src/phonepe.js       PhonePe API client (token, create payment, order status, webhook check)
 src/payments.js      rules for when an order becomes paid
-src/orders.js        order storage (one JSON file per order in data/orders)
+src/orders.js        orders and enquiries (one JSON document each)
+src/storage.js       where those documents live: a folder on disk, or Vercel Blob
 src/admin.js         admin area
 src/catalog.js       products, prices, cart totals
 views/               page templates (EJS)
 public/              styles, browser scripts, images
 data/                products, settings, page content; orders and enquiries at runtime
 tools/fake-phonepe.js  local stand-in for PhonePe, for development only
+vercel.json          Vercel region and daily cron
 test/                automated tests
 ```

@@ -3,6 +3,7 @@
 <p class="admin-meta">
   <span class="pill <%= gateway.indexOf('LIVE') > -1 ? 'pill-ok' : 'pill-warn' %>"><%= gateway %></span>
   <span class="pill <%= webhook ? 'pill-ok' : 'pill-warn' %>">Webhook: <%= webhook ? 'configured' : 'not configured' %></span>
+  <span class="pill <%= storageKind === 'none' ? 'pill-warn' : 'pill-ok' %>">Orders saved in: <%= storageKind === 'blob' ? 'Vercel Blob' : storageKind === 'none' ? 'nowhere (storage not connected)' : storageKind %></span>
   <span class="pill <%= upi ? 'pill-ok' : '' %>">UPI QR: <%= upi ? upi.id : 'off' %></span>
 </p>
 <div class="stats">

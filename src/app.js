@@ -9,6 +9,7 @@ const content = require('./content');
 const { translator, clientStrings } = require('./i18n');
 const { loadCatalog, formatINR } = require('./catalog');
 const { createOrderStore, appendEnquiry } = require('./orders');
+const { createStorage } = require('./storage');
 const { createPhonePe } = require('./phonepe');
 const { createPayments } = require('./payments');
 const { validateCustomer, validateEnquiry } = require('./validate');
@@ -22,14 +23,20 @@ function createApp(options = {}) {
   const log = options.log || console;
   const seedDir = path.join(ROOT, 'data'); // catalogue and page content shipped with the site
   const dataDir = path.resolve(ROOT, options.dataDir || env.DATA_DIR || 'data'); // orders and enquiries
-  const siteUrl = String(env.SITE_URL || 'http://localhost:' + (env.PORT || 3000)).replace(/\/+$/, '');
+  // On Vercel the public address is known without setting SITE_URL.
+  const vercelUrl = env.VERCEL_PROJECT_PRODUCTION_URL ? 'https://' + env.VERCEL_PROJECT_PRODUCTION_URL : null;
+  const siteUrl = String(env.SITE_URL || vercelUrl || 'http://localhost:' + (env.PORT || 3000)).replace(/\/+$/, '');
 
   const catalog = loadCatalog(seedDir);
   const settings = catalog.settings;
-  const store = createOrderStore(dataDir, { prefix: settings.orderPrefix || 'DKC', firstNumber: settings.firstOrderNumber || 10001 });
+  const storage = options.storage || createStorage(env, dataDir);
+  const store = createOrderStore(storage, { prefix: settings.orderPrefix || 'DKC', firstNumber: settings.firstOrderNumber || 10001 });
   const phonepe = createPhonePe(env, options.fetchImpl);
   const payments = createPayments({ store, phonepe, siteUrl, log });
-  const upi = settings.upi && settings.upi.enabled && settings.upi.id ? settings.upi : null;
+  const upiSettings = settings.upi && settings.upi.enabled && settings.upi.id ? settings.upi : null;
+  // Without somewhere to save orders nobody can check out; the pages still work.
+  const upi = storage.available ? upiSettings : null;
+  const canPayOnline = storage.available && phonepe.configured;
 
   const readContent = (name) => JSON.parse(fs.readFileSync(path.join(seedDir, 'content', name), 'utf8'));
   const certificates = readContent('certificates.json');
@@ -39,6 +46,7 @@ function createApp(options = {}) {
   const app = express();
   app.disable('x-powered-by');
   if (String(env.TRUST_PROXY || '1') !== '0') app.set('trust proxy', 1);
+  app.engine('ejs', require('ejs').__express); // explicit, so bundlers include ejs
   app.set('view engine', 'ejs');
   app.set('views', path.join(ROOT, 'views'));
 
@@ -105,9 +113,9 @@ function createApp(options = {}) {
 
   app.get('/checkout', page('checkout', () => ({
     title: 'Checkout', noindex: true, states: config.INDIAN_STATES,
-    phonepeReady: phonepe.configured, phonepeTest: !phonepe.production, upiReady: Boolean(upi),
+    phonepeReady: canPayOnline, phonepeTest: !phonepe.production, upiReady: Boolean(upi),
     shippingNote: settings.shipping || {},
-    pageData: { checkoutJs: phonepe.configured ? phonepe.checkoutJs : null },
+    pageData: { checkoutJs: canPayOnline ? phonepe.checkoutJs : null },
   })));
 
   app.get('/about-us', page('about', { title: 'About Us', founder: content.founder }));
@@ -126,14 +134,14 @@ function createApp(options = {}) {
   }
 
   const formLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 8 });
-  app.post('/contact-us', sameOrigin, formLimiter, (req, res) => {
+  app.post('/contact-us', sameOrigin, formLimiter, wrap(async (req, res) => {
     // "website" is a hidden field real visitors never fill in.
     if (req.body && req.body.website) return res.redirect(303, res.locals.url('/contact-us') + '?sent=1');
     const v = validateEnquiry(req.body);
     if (v.error) return res.status(400).render('contact', { title: 'Contact Us', sent: false, formError: true, values: v.values });
-    appendEnquiry(dataDir, Object.assign({ at: new Date().toISOString(), ip: req.ip }, v.enquiry));
+    await appendEnquiry(storage, Object.assign({ at: new Date().toISOString(), ip: req.ip }, v.enquiry));
     res.redirect(303, res.locals.url('/contact-us') + '?sent=1');
-  });
+  }));
 
   // --------------------------------------------------------------- store API
   const apiLimiter = rateLimit({ windowMs: 60 * 1000, max: 90 });
@@ -145,18 +153,19 @@ function createApp(options = {}) {
     res.json(Object.assign(q, { shippingNote: req.body.lang === 'hi' ? (settings.shipping || {}).noteHi : (settings.shipping || {}).note }));
   });
 
-  app.post('/api/checkout', sameOrigin, checkoutLimiter, async (req, res) => {
+  app.post('/api/checkout', sameOrigin, checkoutLimiter, wrap(async (req, res) => {
     const body = req.body || {};
     const q = catalog.quote(body.items);
     if (q.error) return res.status(400).json(q);
     const v = validateCustomer(body.customer);
     if (v.errors) return res.status(400).json({ error: 'INVALID_CUSTOMER', fields: v.errors });
     const method = body.method === 'UPI_QR' ? 'UPI_QR' : 'PHONEPE';
+    if (!storage.available) return res.status(503).json({ error: 'PAYMENT_UNAVAILABLE' });
     if (method === 'PHONEPE' && !phonepe.configured) return res.status(503).json({ error: 'PAYMENT_UNAVAILABLE' });
     if (method === 'UPI_QR' && !upi) return res.status(503).json({ error: 'PAYMENT_UNAVAILABLE' });
     if (q.totalPaise < 100) return res.status(400).json({ error: 'AMOUNT_TOO_SMALL' });
 
-    const order = store.create({
+    const order = await store.create({
       status: 'PENDING_PAYMENT', paymentMethod: method, lang: body.lang === 'hi' ? 'hi' : 'en',
       customer: v.customer,
       items: q.lines.map((l) => ({ slug: l.slug, title: l.title, qty: l.qty, unitPaise: l.unitPaise, linePaise: l.linePaise })),
@@ -172,11 +181,11 @@ function createApp(options = {}) {
       log.error('[checkout] ' + order.id + ': ' + e.message, e.details || '');
       res.status(502).json({ error: 'PAYMENT_START_FAILED', orderId: order.id, statusUrl });
     }
-  });
+  }));
 
   // Loads an order only when the caller holds its secret link token.
-  function orderFromRequest(req) {
-    const o = store.get(req.params.id);
+  async function orderFromRequest(req) {
+    const o = await store.get(req.params.id);
     const k = String(req.query.k || (req.body && req.body.k) || '');
     if (!o || !k || !safeEqual(k, o.token)) return null;
     return o;
@@ -190,31 +199,31 @@ function createApp(options = {}) {
     };
   }
 
-  app.get('/order/:id', async (req, res, next) => {
-    let o = orderFromRequest(req);
+  app.get('/order/:id', wrap(async (req, res, next) => {
+    let o = await orderFromRequest(req);
     if (!o) return next();
     try { o = (await payments.refreshOrder(o.id)) || o; } catch (e) { log.warn('[order] refresh failed: ' + e.message); }
     const state = payments.displayState(o, { userCancelled: req.query.c === '1' });
     res.set('Cache-Control', 'no-store');
     res.render('order', {
       title: 'Order ' + o.id, noindex: true, order: o, state,
-      phonepeReady: phonepe.configured, phonepeTest: !phonepe.production, upi, upiPayLink: upi ? upiLink(upi, o) : null,
+      phonepeReady: canPayOnline, phonepeTest: !phonepe.production, upi, upiPayLink: upi ? upiLink(upi, o) : null,
       upiSubmitted: Boolean(o.upi && o.upi.utr), utrError: req.query.utr === 'bad',
-      pageData: { orderId: o.id, k: o.token, state, checkoutJs: phonepe.configured ? phonepe.checkoutJs : null },
+      pageData: { orderId: o.id, k: o.token, state, checkoutJs: canPayOnline ? phonepe.checkoutJs : null },
     });
-  });
+  }));
 
-  app.get('/api/order/:id/status', apiLimiter, async (req, res) => {
-    let o = orderFromRequest(req);
+  app.get('/api/order/:id/status', apiLimiter, wrap(async (req, res) => {
+    let o = await orderFromRequest(req);
     if (!o) return res.status(404).json({ error: 'NOT_FOUND' });
     try { o = (await payments.refreshOrder(o.id)) || o; } catch (e) { log.warn('[order] refresh failed: ' + e.message); }
     res.set('Cache-Control', 'no-store');
     res.json(publicOrder(o, payments.displayState(o, { userCancelled: req.query.c === '1' })));
-  });
+  }));
 
   // "Pay now" on the order page: a fresh PhonePe attempt for the same order.
-  app.post('/api/order/:id/pay', sameOrigin, checkoutLimiter, async (req, res) => {
-    let o = orderFromRequest(req);
+  app.post('/api/order/:id/pay', sameOrigin, checkoutLimiter, wrap(async (req, res) => {
+    let o = await orderFromRequest(req);
     if (!o) return res.status(404).json({ error: 'NOT_FOUND' });
     if (!phonepe.configured) return res.status(503).json({ error: 'PAYMENT_UNAVAILABLE' });
     try {
@@ -226,11 +235,11 @@ function createApp(options = {}) {
       log.error('[pay] ' + o.id + ': ' + e.message, e.details || '');
       res.status(502).json({ error: 'PAYMENT_START_FAILED' });
     }
-  });
+  }));
 
   // UPI QR for this order, with the amount and order number filled in.
   app.get('/order/:id/upi-qr.svg', wrap(async (req, res, next) => {
-    const o = orderFromRequest(req);
+    const o = await orderFromRequest(req);
     if (!o || !upi) return next();
     const link = upiLink(upi, o);
     const svg = await QRCode.toString(link, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
@@ -238,24 +247,24 @@ function createApp(options = {}) {
   }));
 
   // Customer tells us the UPI reference (UTR) after paying by QR. An admin still verifies it.
-  app.post('/order/:id/upi-utr', sameOrigin, formLimiter, (req, res, next) => {
-    const o = orderFromRequest(req);
+  app.post('/order/:id/upi-utr', sameOrigin, formLimiter, wrap(async (req, res, next) => {
+    const o = await orderFromRequest(req);
     if (!o || !upi) return next();
     const back = res.locals.url('/order/' + o.id) + '?k=' + o.token;
     const utr = String((req.body && req.body.utr) || '').replace(/\s+/g, '');
     if (!/^[A-Za-z0-9]{8,22}$/.test(utr)) return res.redirect(303, back + '&utr=bad');
     if (o.status === 'PENDING_PAYMENT') {
-      store.update(o.id, (x) => {
+      await store.update(o.id, (x) => {
         x.paymentMethod = 'UPI_QR';
         x.upi = { utr, submittedAt: new Date().toISOString() };
       });
     }
     res.redirect(303, back);
-  });
+  }));
 
   // PhonePe server-to-server notification. The body only tells us which order
   // to look at; the result always comes from the Order Status API.
-  app.post('/phonepe/webhook', async (req, res) => {
+  app.post('/phonepe/webhook', wrap(async (req, res) => {
     if (!phonepe.webhookAuthorised(req.get('authorization'))) return res.status(401).json({ error: 'UNAUTHORISED' });
     const moid = req.body && req.body.payload && (req.body.payload.merchantOrderId || req.body.payload.originalMerchantOrderId);
     const ref = store.idFromMerchantOrderId(moid);
@@ -263,11 +272,20 @@ function createApp(options = {}) {
       try { await payments.refreshOrder(ref.orderId, { only: String(moid) }); } catch (e) { log.warn('[webhook] ' + e.message); }
     }
     res.json({ ok: true });
-  });
+  }));
+
+  // Daily safety net on hosts that cannot keep a timer running (Vercel Cron).
+  // Vercel sends "Authorization: Bearer <CRON_SECRET>" when that variable is set.
+  app.get('/api/cron/reconcile', wrap(async (req, res) => {
+    const secret = env.CRON_SECRET;
+    if (!secret) return res.status(503).json({ error: 'CRON_SECRET_NOT_SET' });
+    if (!safeEqual(String(req.get('authorization') || ''), 'Bearer ' + secret)) return res.status(401).json({ error: 'UNAUTHORISED' });
+    res.json({ ok: true, checked: await payments.reconcile() });
+  }));
 
   app.get('/healthz', (req, res) => res.json({
     ok: true, phonepe: phonepe.configured ? (phonepe.production ? 'production' : 'sandbox') : 'not-configured',
-    webhook: phonepe.webhookConfigured, upiQr: Boolean(upi), products: catalog.products.length,
+    webhook: phonepe.webhookConfigured, upiQr: Boolean(upi), products: catalog.products.length, storage: storage.kind,
   }));
 
   app.get('/robots.txt', (req, res) => res.type('text/plain').send(
@@ -281,7 +299,7 @@ function createApp(options = {}) {
   });
 
   // ------------------------------------------------------------------- admin
-  app.use('/admin', adminRoutes({ env, store, payments, phonepe, dataDir, catalog, upi }));
+  app.use('/admin', adminRoutes({ env, store, storage, payments, phonepe, catalog, upi }));
 
   // ------------------------------------------- old addresses keep working
   const moved = {
@@ -306,12 +324,16 @@ function createApp(options = {}) {
   app.use((err, req, res, next) => {
     if (err && err.type === 'entity.parse.failed') return res.status(400).json({ error: 'BAD_JSON' });
     if (err && err.type === 'entity.too.large') return res.status(413).json({ error: 'TOO_LARGE' });
+    if (err && err.code === 'STORAGE_UNAVAILABLE') {
+      if (req.path.startsWith('/api/')) return res.status(503).json({ error: 'PAYMENT_UNAVAILABLE' });
+      return res.status(503).render('not-found', { title: 'Something went wrong', noindex: true, serverError: true });
+    }
     log.error('[error] ' + req.method + ' ' + req.originalUrl + ': ' + (err && err.stack ? err.stack : err));
     if (req.path.startsWith('/api/') || req.path.startsWith('/phonepe/')) return res.status(500).json({ error: 'SERVER_ERROR' });
     res.status(500).render('not-found', { title: 'Something went wrong', noindex: true, serverError: true });
   });
 
-  app.locals.services = { catalog, store, phonepe, payments, upi, dataDir };
+  app.locals.services = { catalog, store, storage, phonepe, payments, upi, dataDir };
   return app;
 }
 

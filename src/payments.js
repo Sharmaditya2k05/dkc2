@@ -15,7 +15,7 @@ function createPayments({ store, phonepe, siteUrl, log = console }) {
 
   // Opens a new PhonePe payment attempt for an unpaid order.
   async function startPhonePeAttempt(orderId) {
-    const order = store.get(orderId);
+    const order = await store.get(orderId);
     if (!order) throw new Error('ORDER_NOT_FOUND');
     if (order.status !== 'PENDING_PAYMENT') throw new Error('ORDER_NOT_PAYABLE');
     const attemptNo = (order.attempts || []).length + 1;
@@ -28,7 +28,7 @@ function createPayments({ store, phonepe, siteUrl, log = console }) {
       udf1: order.id,
       udf2: order.customer.mobile,
     });
-    store.update(orderId, (o) => {
+    await store.update(orderId, (o) => {
       o.paymentMethod = 'PHONEPE';
       o.attempts = o.attempts || [];
       o.attempts.push({
@@ -74,7 +74,7 @@ function createPayments({ store, phonepe, siteUrl, log = console }) {
   // force: also re-check attempts already written off as expired (admin "recheck").
   // only: check just this attempt, whatever its saved state (webhook).
   async function refreshOrder(orderId, { force = false, only = null } = {}) {
-    let order = store.get(orderId);
+    let order = await store.get(orderId);
     if (!order) return null;
     const open = (order.attempts || []).filter((a) => {
       if (a.state === 'COMPLETED') return false;
@@ -92,7 +92,7 @@ function createPayments({ store, phonepe, siteUrl, log = console }) {
       }
     }
     if (!results.length) return order;
-    order = store.update(orderId, (o) => {
+    order = await store.update(orderId, (o) => {
       for (const r of results) {
         const att = (o.attempts || []).find((x) => x.merchantOrderId === r.id);
         if (att && att.state !== 'COMPLETED') {
@@ -124,7 +124,8 @@ function createPayments({ store, phonepe, siteUrl, log = console }) {
   async function reconcile() {
     if (!phonepe.configured) return 0;
     let checked = 0;
-    for (const o of store.list({ status: 'PENDING_PAYMENT', limit: 100 })) {
+    // Only the newest orders are opened, so this stays cheap as the shop grows.
+    for (const o of await store.list({ status: 'PENDING_PAYMENT', limit: 100, maxScan: 300 })) {
       if (Date.now() - Date.parse(o.createdAt) > 48 * 60 * 60 * 1000) break;
       if ((o.attempts || []).some((a) => a.state === 'PENDING')) {
         await refreshOrder(o.id);

@@ -78,7 +78,7 @@ test('PhonePe payment: order is paid only after PhonePe confirms the full amount
   const { res, json } = await placeOrder([{ slug: TRICHO, qty: 2, unitPaise: 1 }]);
   assert.equal(res.status, 200);
   assert.match(json.payPageUrl, /^https:\/\/mercury-uat\.phonepe\.com\//);
-  const order = site.services.store.get(json.orderId);
+  const order = (await site.services.store.get(json.orderId));
   assert.equal(order.totalPaise, 136000, 'price comes from the catalogue, not the browser');
   assert.equal(order.status, 'PENDING_PAYMENT');
 
@@ -105,7 +105,7 @@ test('PhonePe payment: order is paid only after PhonePe confirms the full amount
   const page = await site.get('/order/' + order.id + '?k=' + order.token);
   assert.equal(page.status, 200);
   assert.match(await page.text(), /Payment successful/);
-  const paid = site.services.store.get(order.id);
+  const paid = (await site.services.store.get(order.id));
   assert.equal(paid.status, 'PAID');
   assert.equal(paid.paid.transactionId, 'OM123');
   assert.equal(paid.fulfilment, 'NEW');
@@ -120,16 +120,16 @@ test('a completed payment for the wrong amount does not mark the order paid', as
   const o = site.pp.orders.get(json.orderId + '-1');
   o.state = 'COMPLETED';
   o.reportAmount = 100;
-  const st = await (await site.get('/api/order/' + json.orderId + '/status?k=' + site.services.store.get(json.orderId).token)).json();
+  const st = await (await site.get('/api/order/' + json.orderId + '/status?k=' + (await site.services.store.get(json.orderId)).token)).json();
   assert.notEqual(st.state, 'paid');
-  const saved = site.services.store.get(json.orderId);
+  const saved = (await site.services.store.get(json.orderId));
   assert.equal(saved.status, 'PENDING_PAYMENT');
   assert.equal(saved.flag, 'AMOUNT_MISMATCH');
 });
 
 test('failed payment can be retried with a new PhonePe attempt', async () => {
   const { json } = await placeOrder([{ slug: OWDC, qty: 3 }]);
-  const order = site.services.store.get(json.orderId);
+  const order = (await site.services.store.get(json.orderId));
   site.pp.orders.get(order.id + '-1').state = 'FAILED';
   const html = await (await site.get('/order/' + order.id + '?k=' + order.token)).text();
   assert.match(html, /Payment not completed/);
@@ -153,18 +153,18 @@ test('webhook needs the configured credentials and re-checks with PhonePe', asyn
   const auth = crypto.createHash('sha256').update('hookuser:hookpass').digest('hex');
   // A forged "completed" webhook changes nothing while PhonePe itself still says pending.
   assert.equal((await site.post('/phonepe/webhook', payload, { Authorization: auth })).status, 200);
-  assert.equal(site.services.store.get(json.orderId).status, 'PENDING_PAYMENT');
+  assert.equal((await site.services.store.get(json.orderId)).status, 'PENDING_PAYMENT');
 
   site.pp.orders.get(moid).state = 'COMPLETED';
   assert.equal((await site.post('/phonepe/webhook', payload, { Authorization: auth })).status, 200);
-  assert.equal(site.services.store.get(json.orderId).status, 'PAID');
+  assert.equal((await site.services.store.get(json.orderId)).status, 'PAID');
 });
 
 test('UPI QR order: customer submits UTR, admin confirms', async () => {
   const { res, json } = await placeOrder([{ slug: TRICHO, qty: 1 }], 'UPI_QR');
   assert.equal(res.status, 200);
   assert.equal(json.payPageUrl, undefined);
-  const order = site.services.store.get(json.orderId);
+  const order = (await site.services.store.get(json.orderId));
 
   const qr = await site.get('/order/' + order.id + '/upi-qr.svg?k=' + order.token);
   assert.equal(qr.status, 200);
@@ -179,8 +179,8 @@ test('UPI QR order: customer submits UTR, admin confirms', async () => {
   assert.match(bad.headers.get('location'), /utr=bad/);
   const good = await site.form('/order/' + order.id + '/upi-utr', { k: order.token, utr: '4123 4567 8901' });
   assert.equal(good.status, 303);
-  assert.equal(site.services.store.get(order.id).upi.utr, '412345678901');
-  assert.equal(site.services.store.get(order.id).status, 'PENDING_PAYMENT', 'a customer cannot mark their own order paid');
+  assert.equal((await site.services.store.get(order.id)).upi.utr, '412345678901');
+  assert.equal((await site.services.store.get(order.id)).status, 'PENDING_PAYMENT', 'a customer cannot mark their own order paid');
   assert.match(await (await site.get('/order/' + order.id + '?k=' + order.token)).text(), /verifying your UPI payment/);
 
   // Admin confirms.
@@ -191,7 +191,7 @@ test('UPI QR order: customer submits UTR, admin confirms', async () => {
   assert.equal(noCsrf.status, 403);
   const ok = await site.form('/admin/orders/' + order.id + '/mark-paid', { _csrf: csrf, utr: '412345678901', confirm: 'yes' }, auth);
   assert.equal(ok.status, 303);
-  const paid = site.services.store.get(order.id);
+  const paid = (await site.services.store.get(order.id));
   assert.equal(paid.status, 'PAID');
   assert.equal(paid.paid.method, 'UPI_QR');
 });
