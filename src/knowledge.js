@@ -198,11 +198,19 @@ function buildKnowledge({ catalog, content, sevaks, certificates, business, sett
     const floor = scores[ranked[0].id] * 0.3;
     const out = [];
     const perUrl = new Map();
+    const picked = []; // several listings of one product repeat much the same text
+    const repeats = (c) => picked.some((p) => {
+      let shared = 0;
+      for (const tok of c.tf.keys()) if (p.tf.has(tok)) shared++;
+      return shared / Math.min(c.tf.size, p.tf.size) > 0.7;
+    });
     let used = 0;
     for (const c of ranked) {
       if (out.length >= limit || scores[c.id] < floor) break;
       const key = c.url + '|' + c.title;
       if ((perUrl.get(key) || 0) >= perDoc) continue;
+      if (repeats(c)) continue;
+      picked.push(c);
       if (out.length && used + c.text.length > maxChars) continue;
       perUrl.set(key, (perUrl.get(key) || 0) + 1);
       used += c.text.length;

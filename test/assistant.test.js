@@ -89,6 +89,10 @@ test('the knowledge search finds the right part of the site', async () => {
     assert.equal(top('dealer in Karnataka').url, '/our-kisan-sevaks');
     assert.equal(top('कचरा मित्र कैसे उपयोग करें').url.includes('kachra-mitra'), true);
     assert.deepEqual(k.search('xyzzy bitcoin'), []);
+    // The three OWDC listings share their text; it must be handed over once, not three times.
+    const owdc = k.search('how to prepare and use OWDC waste decomposer per acre');
+    assert.equal(owdc.filter((p) => /1000 liters of OWDC solution per acre/.test(p.text)).length, 1);
+    assert.ok(owdc.some((p) => /jaggery/i.test(p.text)), 'the preparation steps are included too');
     const found = k.search(['tricho dose', 'trichoderma usage'], { maxChars: 1500 });
     assert.ok(found.reduce((n, p) => n + p.text.length, 0) <= 1500 + 800, 'stays near the size limit');
     assert.equal(k.priceList.split('\n').length, site.services.catalog.products.length);
@@ -143,13 +147,28 @@ test('a question is searched, answered from the site and sent back with links', 
     assert.equal(answer.body.include_reasoning, false);
     const system = answer.body.messages[0].content;
     assert.match(system, /\[1\] OWDC/);
-    assert.match(system, /the page is in Hindi and the customer's message looks like Hindi/);
+    assert.match(system, /the customer wrote in Hindi\. Reply in Hindi/);
     assert.match(system, /PRICE LIST/);
     assert.ok(system.length < 9000, 'the prompt stays small for the free plan: ' + system.length);
     // Only real user/assistant turns are passed on, then the new question.
     assert.deepEqual(answer.body.messages.slice(1).map((m) => m.role), ['user', 'assistant', 'user']);
     assert.equal(answer.body.messages[answer.body.messages.length - 1].content, 'इसे कैसे तैयार करें?');
   } finally { await site.close(); }
+});
+
+test('the language of a question is read from its script', () => {
+  const { detectLanguage } = require('../src/assistant');
+  assert.equal(detectLanguage('ட்ரைக்கோ DKC எப்படி பயன்படுத்துவது?'), 'Tamil');
+  assert.equal(detectLanguage('ಹೇಗೆ ಪಾವತಿಸುವುದು?'), 'Kannada');
+  assert.equal(detectLanguage('રિફંડ મળશે?'), 'Gujarati');
+  assert.equal(detectLanguage('কচরা মিত্র কীভাবে ব্যবহার করব?'), 'Bengali');
+  assert.equal(detectLanguage('कर्नाटकात किसान सेवक कोण आहे?'), 'Marathi');
+  assert.equal(detectLanguage('भातासाठी कोणते उत्पादन वापरावे?'), 'Marathi');
+  assert.equal(detectLanguage('धान के लिए कौन सा उत्पाद लूँ?'), 'Hindi');
+  assert.equal(detectLanguage('OWDC कैसे तैयार करें और इसकी कीमत क्या है?'), 'Hindi');
+  assert.equal(detectLanguage('पेमेंट कसे करावे?'), 'Marathi');
+  assert.equal(detectLanguage('kachra mitra kaise use kare'), null);
+  assert.equal(detectLanguage('What is the price of OWDC?'), null);
 });
 
 test('bad questions are refused before any model is called', async () => {
@@ -168,6 +187,7 @@ test('a rate limited model is skipped, and remembered for the next question', as
   try {
     assert.equal((await ask(site, { message: 'price of tricho' })).status, 200);
     assert.deepEqual(groq.calls.map((c) => c.body.model), ['llama-3.1-8b-instant', 'openai/gpt-oss-120b', 'llama-3.3-70b-versatile']);
+    assert.equal(groq.calls[2].body.temperature, 0);
     assert.equal(groq.calls[2].body.reasoning_effort, undefined, 'llama models get no reasoning settings');
     assert.equal((await ask(site, { message: 'price of vam' })).status, 200);
     assert.deepEqual(groq.calls.slice(3).map((c) => c.body.model), ['llama-3.1-8b-instant', 'llama-3.3-70b-versatile']);
@@ -192,7 +212,7 @@ test('the assistant still answers when the search step fails or returns rubbish'
     assert.equal(res.status, 200);
     const system = groq.calls[1].body.messages[0].content;
     assert.match(system, /\[1\] TRICHO/);
-    assert.match(system, /the page is in English\./);
+    assert.match(system, /the page is in English\. Reply in the language and script the customer wrote in/);
   } finally { await site.close(); }
 });
 
