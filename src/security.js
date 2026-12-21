@@ -43,7 +43,7 @@ function sameOrigin(req, res, next) {
   next();
 }
 
-function securityHeaders({ phonepeOrigins = [] } = {}) {
+function securityHeaders({ gateway = 'PHONEPE', phonepeOrigins = [], paytmOrigin = null } = {}) {
   const pp = ['https://*.phonepe.com'].concat(phonepeOrigins).join(' ');
   const base = [
     "default-src 'self'",
@@ -61,7 +61,8 @@ function securityHeaders({ phonepeOrigins = [] } = {}) {
     "connect-src 'self'",
   ]).join('; ');
   // Checkout and order pages load PhonePe's checkout script and PayPage frame.
-  const payment = base.concat([
+  // With Paytm they load nothing extra: they only post a form to Paytm's own page.
+  const payment = gateway === 'PAYTM' ? normal.replace("form-action 'self'", "form-action 'self' " + paytmOrigin) : base.concat([
     "script-src 'self' " + pp,
     "img-src 'self' data: " + pp,
     'frame-src ' + pp,

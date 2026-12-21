@@ -39,8 +39,8 @@
     <% if (state === 'failed' || state === 'unpaid' || state === 'verifying') { %>
     <div class="pay-box">
       <% if (state !== 'verifying') { %><h2><%= t('order.payoptions') %></h2><% } %>
-      <% if (phonepeReady && state !== 'verifying') { %>
-        <% if (phonepeTest) { %><p class="notice warn"><%= t('checkout.testmode') %></p><% } %>
+      <% if (onlineReady && state !== 'verifying') { %>
+        <% if (onlineTest) { %><p class="notice warn"><%= t('checkout.testmode') %></p><% } %>
         <button class="btn btn-gold btn-block" type="button" id="retry-pay"><%= t('checkout.pay') %> · <%= money(order.totalPaise) %></button>
         <p class="form-error" id="pay-error" role="alert" hidden></p>
       <% } %>
@@ -81,8 +81,8 @@
         <dt><%= t('order.date') %></dt><dd><%= new Date(order.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) %></dd>
         <dt><%= t('order.amount') %></dt><dd><strong><%= money(order.totalPaise) %></strong></dd>
         <% if (order.paid) { %>
-          <dt><%= t('order.mode') %></dt><dd><%= order.paid.method === 'UPI_QR' ? 'UPI QR' : 'PhonePe' + (order.paid.mode ? ' (' + order.paid.mode.replace(/_/g, ' ') + ')' : '') %></dd>
-          <% if (order.paid.transactionId) { %><dt><%= t('order.txn') %></dt><dd><%= order.paid.transactionId %></dd><% } %>
+          <dt><%= t('order.mode') %></dt><dd><%= order.paid.method === 'UPI_QR' ? 'UPI QR' : gatewayLabel(order.paid.method) + (order.paid.mode ? ' (' + order.paid.mode.replace(/_/g, ' ') + ')' : '') %></dd>
+          <% if (order.paid.transactionId) { %><dt><%= t('order.txn', { gateway: gatewayLabel(order.paid.method) }) %></dt><dd><%= order.paid.transactionId %></dd><% } %>
           <% if (order.paid.method === 'UPI_QR') { %><dt><%= t('upi.utr') %></dt><dd><%= order.paid.utr %></dd><% } %>
           <dt><%= t('order.fulfilment') %></dt><dd><%= t('fulfil.' + (order.fulfilment || 'NEW')) %></dd>
           <% if (order.tracking) { %><dt><%= t('order.tracking') %></dt><dd><%= order.tracking %></dd><% } %>

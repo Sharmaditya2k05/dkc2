@@ -7,8 +7,8 @@
 </h1>
 <% if (saved) { %><p class="notice ok" role="status">Saved.</p><% } %>
 <% if (msg) { %><p class="form-error" role="alert"><%= msg %></p><% } %>
-<% if (o.flag === 'AMOUNT_MISMATCH') { %><p class="form-error">PhonePe reported a paid amount different from the order total. Check the PhonePe dashboard before dispatching.</p><% } %>
-<% if (o.flag === 'DUPLICATE_PAYMENT') { %><p class="form-error">This order was paid more than once. Refund the extra payment from the PhonePe dashboard.</p><% } %>
+<% if (o.flag === 'AMOUNT_MISMATCH') { %><p class="form-error">The gateway reported a paid amount different from the order total. Check its dashboard before dispatching.</p><% } %>
+<% if (o.flag === 'DUPLICATE_PAYMENT') { %><p class="form-error">This order was paid more than once. Refund the extra payment from the payment gateway's dashboard.</p><% } %>
 
 <div class="admin-grid">
   <section class="card pad">
@@ -34,8 +34,8 @@
   <section class="card pad">
     <h2>Payment</h2>
     <% if (o.paid) { %>
-      <p><strong><%= o.paid.method === 'UPI_QR' ? 'UPI QR (confirmed by admin)' : 'PhonePe' %></strong> on <%= ist(o.paid.at) %><br>
-        <% if (o.paid.transactionId) { %>PhonePe transaction: <%= o.paid.transactionId %><br><% } %>
+      <p><strong><%= o.paid.method === 'UPI_QR' ? 'UPI QR (confirmed by admin)' : payLabel(o.paid.method) %></strong> on <%= ist(o.paid.at) %><br>
+        <% if (o.paid.transactionId) { %><%= payLabel(o.paid.method) %> transaction: <%= o.paid.transactionId %><br><% } %>
         <% if (o.paid.mode) { %>Mode: <%= o.paid.mode %><br><% } %>
         <% if (o.paid.utr) { %>UTR: <%= o.paid.utr %><br><% } %>
         Reference: <%= o.paid.reference %></p>
@@ -45,16 +45,16 @@
     <% } %>
     <% if ((o.attempts || []).length) { %>
       <table class="admin-table small">
-        <thead><tr><th>PhonePe attempt</th><th>Started</th><th>State</th><th>Transaction</th></tr></thead>
+        <thead><tr><th>Attempt</th><th>Gateway</th><th>Started</th><th>State</th><th>Transaction</th></tr></thead>
         <tbody><% o.attempts.forEach(function (a) { %>
-          <tr><td><%= a.merchantOrderId %></td><td><%= ist(a.createdAt) %></td><td><%= a.state %><% if (a.errorCode) { %> (<%= a.errorCode %>)<% } %></td><td><%= a.transactionId || '' %> <%= a.paymentMode || '' %></td></tr>
+          <tr><td><%= a.merchantOrderId %></td><td><%= payLabel(a.gateway || 'PHONEPE') %></td><td><%= ist(a.createdAt) %></td><td><%= a.state %><% if (a.errorCode) { %> (<%= a.errorCode %>)<% } %></td><td><%= a.transactionId || '' %> <%= a.paymentMode || '' %></td></tr>
         <% }) %></tbody>
       </table>
       <form method="post" action="/admin/orders/<%= o.id %>/recheck" class="inline-form">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
-        <button class="btn btn-small btn-ghost" type="submit">Recheck with PhonePe</button>
+        <button class="btn btn-small btn-ghost" type="submit">Recheck payment</button>
       </form>
-    <% } else if (!o.paid) { %><p class="muted">No PhonePe payment was started for this order.</p><% } %>
+    <% } else if (!o.paid) { %><p class="muted">No online payment was started for this order.</p><% } %>
 
     <% if (o.status !== 'PAID') { %>
     <form method="post" action="/admin/orders/<%= o.id %>/mark-paid" class="stack-form">

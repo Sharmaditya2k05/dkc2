@@ -31,10 +31,10 @@
       <td><%= o.items.map(function (i) { return i.qty + ' × ' + i.title; }).join('; ').slice(0, 90) %></td>
       <td class="num"><%= money(o.totalPaise) %></td>
       <td>
-        <% if (o.status === 'PAID') { %><span class="pill pill-ok">Paid · <%= o.paid.method === 'UPI_QR' ? 'UPI QR' : 'PhonePe' %></span>
+        <% if (o.status === 'PAID') { %><span class="pill pill-ok">Paid · <%= payLabel(o.paid.method) %></span>
         <% } else if (o.status === 'CANCELLED') { %><span class="pill">Cancelled</span>
         <% } else if (s.upiClaim) { %><span class="pill pill-bad">Verify UPI: <%= o.upi.utr %></span>
-        <% } else if (s.openAttempt) { %><span class="pill pill-warn">PhonePe in progress</span>
+        <% } else if (s.openAttempt) { %><span class="pill pill-warn">Online payment in progress</span>
         <% } else { %><span class="pill pill-warn">Not paid</span><% } %>
       </td>
       <td><%= o.status === 'PAID' ? (o.fulfilment || 'NEW') : '' %><% if (o.tracking) { %><br><span class="muted"><%= o.tracking %></span><% } %></td>

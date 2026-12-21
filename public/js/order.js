@@ -7,7 +7,7 @@
   var statusUrl = D.url('/order/' + page.orderId) + '?k=' + encodeURIComponent(page.k);
   var api = '/api/order/' + page.orderId + '/status?k=' + encodeURIComponent(page.k);
 
-  // While PhonePe is still confirming, ask the server every few seconds.
+  // While the gateway is still confirming, ask the server every few seconds.
   if (page.state === 'pending' || page.state === 'verifying') {
     var tries = 0;
     var max = page.state === 'pending' ? 60 : 400;
@@ -37,8 +37,8 @@
       errorBox.hidden = true;
       D.post('/api/order/' + page.orderId + '/pay?k=' + encodeURIComponent(page.k), {}).then(function (r) {
         if (r.status === 409) { window.location.replace(statusUrl); return; }
-        if (!r.ok || !r.json.payPageUrl) throw new Error('failed');
-        return D.openPhonePe(page.checkoutJs, r.json.payPageUrl, statusUrl);
+        if (!r.ok || (!r.json.payPageUrl && !r.json.payForm)) throw new Error('failed');
+        return D.openPayment(page.checkoutJs, r.json, statusUrl);
       }).catch(function () {
         retry.disabled = false;
         retry.textContent = label;

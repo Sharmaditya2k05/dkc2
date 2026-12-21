@@ -27,10 +27,10 @@ const app = createApp();
 
 if (require.main === module) {
   const port = Number(process.env.PORT) || 3000;
-  const { payments, phonepe, upi, storage } = app.locals.services;
+  const { payments, gateway, upi, storage } = app.locals.services;
 
   const server = app.listen(port, () => {
-    const mode = phonepe.configured ? (phonepe.production ? 'PhonePe LIVE' : 'PhonePe test mode') : 'PhonePe not configured';
+    const mode = gateway.label + (gateway.configured ? (gateway.production ? ' LIVE' : ' test mode') : ' not configured');
     console.log('DKC&P site listening on port ' + port + ' (' + mode + (upi ? ', UPI QR on' : '') + ', orders in ' + storage.kind + ')');
     if (!process.env.ADMIN_PASSWORD) console.log('Admin area is locked until ADMIN_PASSWORD is set in .env');
   });

@@ -2,12 +2,13 @@
   "name": "dkcp-site",
   "version": "1.0.0",
   "private": true,
-  "description": "Website and online store for DKC&P Eco Formulations Pvt. Ltd. (Dr. Krishan Chandra), with PhonePe payment gateway checkout",
+  "description": "Website and online store for DKC&P Eco Formulations Pvt. Ltd. (Dr. Krishan Chandra), with Paytm payment gateway checkout",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node --test \"test/**/*.test.js\"",
+    "fake-paytm": "node tools/fake-paytm.js",
     "fake-phonepe": "node tools/fake-phonepe.js",
     "fake-groq": "node tools/fake-groq.js"
   },

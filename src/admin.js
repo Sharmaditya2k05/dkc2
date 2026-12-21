@@ -8,7 +8,7 @@ const { clean } = require('./validate');
 const FULFILMENT = ['NEW', 'PACKED', 'SHIPPED', 'DELIVERED'];
 
 // Order management for the business: /admin (HTTP Basic auth).
-function adminRoutes({ env, store, storage, payments, phonepe, upi }) {
+function adminRoutes({ env, store, storage, payments, gateway, phonepe, gatewayLabel, upi }) {
   const router = express.Router();
   router.use(adminAuth(env));
   const token = csrfToken(env);
@@ -17,6 +17,7 @@ function adminRoutes({ env, store, storage, payments, phonepe, upi }) {
     res.locals.csrf = token;
     res.locals.money = formatINR;
     res.locals.FULFILMENT = FULFILMENT;
+    res.locals.payLabel = (method) => (method === 'UPI_QR' ? 'UPI QR' : gatewayLabel(method));
     res.locals.noindex = true;
     if (req.method === 'POST') {
       if (!safeEqual(String((req.body && req.body._csrf) || ''), token)) return res.status(403).type('text/plain').send('Form expired. Go back, reload the page and try again.');
@@ -48,8 +49,9 @@ function adminRoutes({ env, store, storage, payments, phonepe, upi }) {
     }
     res.render('admin/orders', {
       title: 'Orders', orders, filter, counts,
-      gateway: phonepe.configured ? (phonepe.production ? 'PhonePe: LIVE' : 'PhonePe: TEST MODE') : 'PhonePe: not configured',
-      webhook: phonepe.webhookConfigured, upi, storageKind: storage.kind,
+      gateway: gateway.label + (gateway.configured ? (gateway.production ? ': LIVE' : ': TEST MODE') : ': not configured'),
+      webhook: gateway.id === 'PAYTM' || phonepe.webhookConfigured, // Paytm's are signed with the merchant key
+      upi, storageKind: storage.kind,
     });
   }));
 
@@ -97,7 +99,7 @@ function adminRoutes({ env, store, storage, payments, phonepe, upi }) {
   router.post('/orders/:id/cancel', wrap(async (req, res, next) => {
     const existing = await store.get(req.params.id);
     if (!existing) return next();
-    if (existing.status === 'PAID') return res.redirect(303, '/admin/orders/' + existing.id + '?msg=' + encodeURIComponent('Paid orders cannot be cancelled here. Refund from the PhonePe dashboard first.'));
+    if (existing.status === 'PAID') return res.redirect(303, '/admin/orders/' + existing.id + '?msg=' + encodeURIComponent('Paid orders cannot be cancelled here. Refund from the ' + gatewayLabel(existing.paid && existing.paid.method === 'UPI_QR' ? gateway.id : existing.paid.method) + ' dashboard first.'));
     await store.update(existing.id, (x) => { if (x.status === 'PAID') return false; x.status = 'CANCELLED'; });
     res.redirect(303, '/admin/orders/' + existing.id + '?saved=1');
   }));

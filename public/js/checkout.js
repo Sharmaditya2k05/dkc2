@@ -1,4 +1,4 @@
-/* Checkout page: shows the server-priced summary, places the order, opens PhonePe. */
+/* Checkout page: shows the server-priced summary, places the order, opens the payment page. */
 (function () {
   'use strict';
   var D = window.DKC;
@@ -29,7 +29,7 @@
   }
   function method() {
     var m = form.querySelector('input[name="method"]:checked');
-    return m ? m.value : 'PHONEPE';
+    return m ? m.value : 'UPI_QR';
   }
   function labelButton(total) {
     var text = method() === 'UPI_QR' ? D.t('pay.placeorder') : D.t('checkout.pay');
@@ -103,8 +103,9 @@
       } catch (err) { /* ignore */ }
       D.cart.clear();
       var statusUrl = D.url(j.statusUrl);
-      if (chosen === 'UPI_QR' || !j.payPageUrl) { window.location.href = statusUrl + (j.payPageUrl || chosen === 'UPI_QR' ? '' : '&c=1'); return; }
-      return D.openPhonePe(page.checkoutJs, j.payPageUrl, statusUrl);
+      if (chosen === 'UPI_QR') { window.location.href = statusUrl; return; }
+      if (!j.payPageUrl && !j.payForm) { window.location.href = statusUrl + '&c=1'; return; }
+      return D.openPayment(page.checkoutJs, j, statusUrl);
     }).catch(function (err) {
       busy = false;
       btn.disabled = false;

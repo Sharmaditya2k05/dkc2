@@ -6,11 +6,12 @@ const QRCode = require('qrcode');
 
 const config = require('./config');
 const content = require('./content');
-const { translator, clientStrings, LANGS, LANG_PREFIX, isLang } = require('./i18n');
+const { translator, clientStrings, fill, LANGS, LANG_PREFIX, isLang } = require('./i18n');
 const { loadCatalog, formatINR } = require('./catalog');
 const { createOrderStore, appendEnquiry } = require('./orders');
 const { createStorage } = require('./storage');
 const { createPhonePe } = require('./phonepe');
+const { createPaytm } = require('./paytm');
 const { createPayments } = require('./payments');
 const { validateCustomer, validateEnquiry } = require('./validate');
 const { rateLimit, sameOrigin, securityHeaders, safeEqual } = require('./security');
@@ -34,11 +35,19 @@ function createApp(options = {}) {
   const storage = options.storage || createStorage(env, dataDir);
   const store = createOrderStore(storage, { prefix: settings.orderPrefix || 'DKC', firstNumber: settings.firstOrderNumber || 10001 });
   const phonepe = createPhonePe(env, options.fetchImpl);
-  const payments = createPayments({ store, phonepe, siteUrl, log });
+  const paytm = createPaytm(env, options.fetchImpl);
+  const gateways = { PAYTM: paytm, PHONEPE: phonepe };
+  // New payments go to Paytm. PhonePe is used only while Paytm has no credentials.
+  const gateway = phonepe.configured && !paytm.configured ? phonepe : paytm;
+  const words = { gateway: gateway.label };
+  const gatewayLabel = (id) => (gateways[id] ? gateways[id].label : id);
+  const payments = createPayments({ store, gateways, active: gateway, siteUrl, log });
+  const policies = {};
+  for (const [slug, p] of Object.entries(content.policies)) policies[slug] = Object.assign({}, p, { html: fill(p.html, words) });
   const upiSettings = settings.upi && settings.upi.enabled && settings.upi.id ? settings.upi : null;
   // Without somewhere to save orders nobody can check out; the pages still work.
   const upi = storage.available ? upiSettings : null;
-  const canPayOnline = storage.available && phonepe.configured;
+  const canPayOnline = storage.available && gateway.configured;
 
   const readContent = (name) => JSON.parse(fs.readFileSync(path.join(seedDir, 'content', name), 'utf8'));
   const certificates = readContent('certificates.json');
@@ -47,7 +56,7 @@ function createApp(options = {}) {
 
   // Website assistant: answers questions from the site's own content.
   const knowledge = buildKnowledge({
-    catalog, content, sevaks, certificates, business: config.business, settings, upi, phonepeReady: canPayOnline,
+    catalog, content: Object.assign({}, content, { policies }), sevaks, certificates, business: config.business, settings, upi, gateway: gateway.label, onlineReady: canPayOnline,
     formatINR, formatPhone: config.formatPhone,
   });
   const assistant = createAssistant({
@@ -65,7 +74,7 @@ function createApp(options = {}) {
   try {
     if (!phonepe.production && env.PHONEPE_BASE_URL) phonepeOrigins = [new URL(phonepe.checkoutJs).origin];
   } catch (e) { phonepeOrigins = []; }
-  app.use(securityHeaders({ phonepeOrigins }));
+  app.use(securityHeaders({ gateway: gateway.id, phonepeOrigins, paytmOrigin: paytm.origin }));
 
   app.use(express.static(path.join(ROOT, 'public'), { maxAge: env.NODE_ENV === 'production' ? '7d' : 0, index: false }));
   app.use(express.json({ limit: '60kb' }));
@@ -83,7 +92,7 @@ function createApp(options = {}) {
       if (req.url[0] !== '/') req.url = '/' + req.url;
     }
     req.lang = lang;
-    const t = translator(lang);
+    const t = translator(lang, words);
     const withLang = (code, p) => (code === 'en' ? p : (p === '/' ? '/' + code : '/' + code + p));
     const url = (p) => withLang(lang, p);
     const wa = (text, number) => 'https://wa.me/' + (number || config.business.whatsapp) + (text ? '?text=' + encodeURIComponent(text) : '');
@@ -92,8 +101,9 @@ function createApp(options = {}) {
       formatPhone: config.formatPhone, currentPath: req.path, siteUrl,
       langLinks: LANGS.map((l) => ({ code: l.code, name: l.name, href: withLang(l.code, req.path), current: l.code === lang })),
       langName: LANGS.find((l) => l.code === lang).name,
+      gatewayName: gateway.label, gatewayLabel,
       assistantReady: assistant.configured,
-      clientData: { lang, base: lang === 'en' ? '' : '/' + lang, strings: clientStrings(lang), maxQty: catalog.maxQty },
+      clientData: { lang, base: lang === 'en' ? '' : '/' + lang, strings: clientStrings(lang, words), maxQty: catalog.maxQty },
       pageData: null, metaDescription: null, ogImage: null, noindex: false, year: new Date().getFullYear(),
     });
     next();
@@ -107,7 +117,7 @@ function createApp(options = {}) {
     title: null, featured: catalog.featured(), founder: content.founder,
     priceList: catalog.products.filter((p) => p.pricePaise < 200000).slice(0, 14),
     homeVideos: content.videos.home.map((id) => content.videos.products.find((v) => v.id === id)).filter(Boolean),
-    metaDescription: 'Original organic farming mother cultures by Dr. Krishan Chandra: OWDC waste decomposer, NPK, VAM, Tricho, Kachra Mitra and more. Order online with secure PhonePe payment.',
+    metaDescription: 'Original organic farming mother cultures by Dr. Krishan Chandra: OWDC waste decomposer, NPK, VAM, Tricho, Kachra Mitra and more. Order online with secure ' + gateway.label + ' payment.',
   })));
 
   app.get('/shop', page('shop', () => ({
@@ -129,9 +139,9 @@ function createApp(options = {}) {
 
   app.get('/checkout', page('checkout', () => ({
     title: 'Checkout', noindex: true, states: config.INDIAN_STATES,
-    phonepeReady: canPayOnline, phonepeTest: !phonepe.production, upiReady: Boolean(upi),
+    onlineReady: canPayOnline, onlineTest: !gateway.production, gatewayId: gateway.id, upiReady: Boolean(upi),
     shippingNote: settings.shipping || {},
-    pageData: { checkoutJs: canPayOnline ? phonepe.checkoutJs : null },
+    pageData: { checkoutJs: canPayOnline ? gateway.checkoutJs || null : null },
   })));
 
   app.get('/about-us', page('about', { title: 'About Us', founder: content.founder }));
@@ -145,8 +155,8 @@ function createApp(options = {}) {
   app.get('/certificates', page('certificates', { title: 'Certificates', certificates }));
   app.get('/contact-us', page('contact', (req) => ({ title: 'Contact Us', sent: req.query.sent === '1', formError: false, values: {} })));
 
-  for (const slug of Object.keys(content.policies)) {
-    app.get('/' + slug, page('policy', { title: content.policies[slug].title, policy: content.policies[slug] }));
+  for (const slug of Object.keys(policies)) {
+    app.get('/' + slug, page('policy', { title: policies[slug].title, policy: policies[slug] }));
   }
 
   const formLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 8 });
@@ -179,9 +189,9 @@ function createApp(options = {}) {
     if (q.error) return res.status(400).json(q);
     const v = validateCustomer(body.customer);
     if (v.errors) return res.status(400).json({ error: 'INVALID_CUSTOMER', fields: v.errors });
-    const method = body.method === 'UPI_QR' ? 'UPI_QR' : 'PHONEPE';
+    const method = body.method === 'UPI_QR' ? 'UPI_QR' : gateway.id;
     if (!storage.available) return res.status(503).json({ error: 'PAYMENT_UNAVAILABLE' });
-    if (method === 'PHONEPE' && !phonepe.configured) return res.status(503).json({ error: 'PAYMENT_UNAVAILABLE' });
+    if (method !== 'UPI_QR' && !gateway.configured) return res.status(503).json({ error: 'PAYMENT_UNAVAILABLE' });
     if (method === 'UPI_QR' && !upi) return res.status(503).json({ error: 'PAYMENT_UNAVAILABLE' });
     if (q.totalPaise < 100) return res.status(400).json({ error: 'AMOUNT_TOO_SMALL' });
 
@@ -195,8 +205,8 @@ function createApp(options = {}) {
     const statusUrl = '/order/' + order.id + '?k=' + order.token;
     if (method === 'UPI_QR') return res.json({ orderId: order.id, statusUrl, method });
     try {
-      const attempt = await payments.startPhonePeAttempt(order.id);
-      res.json({ orderId: order.id, statusUrl, method, payPageUrl: attempt.payPageUrl });
+      const attempt = await payments.startAttempt(order.id);
+      res.json({ orderId: order.id, statusUrl, method, payPageUrl: attempt.payPageUrl, payForm: attempt.payForm });
     } catch (e) {
       log.error('[checkout] ' + order.id + ': ' + e.message, e.details || '');
       res.status(502).json({ error: 'PAYMENT_START_FAILED', orderId: order.id, statusUrl });
@@ -245,9 +255,9 @@ function createApp(options = {}) {
     res.set('Cache-Control', 'no-store');
     res.render('order', {
       title: 'Order ' + o.id, noindex: true, order: o, state,
-      phonepeReady: canPayOnline, phonepeTest: !phonepe.production, upi, upiPayLink: upi ? upiLink(upi, o) : null,
+      onlineReady: canPayOnline, onlineTest: !gateway.production, upi, upiPayLink: upi ? upiLink(upi, o) : null,
       upiSubmitted: Boolean(o.upi && o.upi.utr), utrError: req.query.utr === 'bad',
-      pageData: { orderId: o.id, k: o.token, state, checkoutJs: canPayOnline ? phonepe.checkoutJs : null },
+      pageData: { orderId: o.id, k: o.token, state, checkoutJs: canPayOnline ? gateway.checkoutJs || null : null },
     });
   }));
 
@@ -259,16 +269,16 @@ function createApp(options = {}) {
     res.json(publicOrder(o, payments.displayState(o, { userCancelled: req.query.c === '1' })));
   }));
 
-  // "Pay now" on the order page: a fresh PhonePe attempt for the same order.
+  // "Pay now" on the order page: a fresh payment attempt for the same order.
   app.post('/api/order/:id/pay', sameOrigin, checkoutLimiter, wrap(async (req, res) => {
     let o = await orderFromRequest(req);
     if (!o) return res.status(404).json({ error: 'NOT_FOUND' });
-    if (!phonepe.configured) return res.status(503).json({ error: 'PAYMENT_UNAVAILABLE' });
+    if (!gateway.configured) return res.status(503).json({ error: 'PAYMENT_UNAVAILABLE' });
     try {
       o = (await payments.refreshOrder(o.id)) || o; // never open a second payment for an order that just got paid
       if (o.status !== 'PENDING_PAYMENT') return res.status(409).json({ error: 'ORDER_NOT_PAYABLE', status: o.status });
-      const attempt = await payments.startPhonePeAttempt(o.id);
-      res.json({ payPageUrl: attempt.payPageUrl });
+      const attempt = await payments.startAttempt(o.id);
+      res.json({ payPageUrl: attempt.payPageUrl, payForm: attempt.payForm });
     } catch (e) {
       log.error('[pay] ' + o.id + ': ' + e.message, e.details || '');
       res.status(502).json({ error: 'PAYMENT_START_FAILED' });
@@ -312,6 +322,31 @@ function createApp(options = {}) {
     res.json({ ok: true });
   }));
 
+  // Paytm sends the customer's browser back here with a form post. What it says is
+  // not trusted: the result comes from the Transaction Status API.
+  app.all('/order/:id/paytm-return', apiLimiter, wrap(async (req, res, next) => {
+    let o = await orderFromRequest(req);
+    if (!o) return next();
+    const last = (o.attempts || []).filter((a) => a.gateway === 'PAYTM').pop();
+    const moid = String((req.body && req.body.ORDERID) || (last && last.merchantOrderId) || '');
+    try { o = (await payments.refreshOrder(o.id, { only: moid })) || o; } catch (e) { log.warn('[paytm-return] ' + e.message); }
+    // Backed out or declined: show the pay options straight away instead of "waiting".
+    const gaveUp = o.status !== 'PAID' && req.body && req.body.STATUS === 'TXN_FAILURE';
+    const prefix = isLang(o.lang) && o.lang !== 'en' ? '/' + o.lang : '';
+    res.redirect(303, prefix + '/order/' + o.id + '?k=' + o.token + (gaveUp ? '&c=1' : ''));
+  }));
+
+  // Paytm server-to-server notification, signed with the merchant key. As with
+  // PhonePe, it only tells us which order to look at.
+  app.post('/paytm/webhook', wrap(async (req, res) => {
+    if (!paytm.webhookAuthorised(req.body)) return res.status(401).json({ error: 'UNAUTHORISED' });
+    const ref = store.idFromMerchantOrderId(req.body.ORDERID);
+    if (ref) {
+      try { await payments.refreshOrder(ref.orderId, { only: req.body.ORDERID }); } catch (e) { log.warn('[webhook] ' + e.message); }
+    }
+    res.json({ ok: true });
+  }));
+
   // Daily safety net on hosts that cannot keep a timer running (Vercel Cron).
   // Vercel sends "Authorization: Bearer <CRON_SECRET>" when that variable is set.
   app.get('/api/cron/reconcile', wrap(async (req, res) => {
@@ -322,8 +357,10 @@ function createApp(options = {}) {
   }));
 
   app.get('/healthz', (req, res) => res.json({
-    ok: true, phonepe: phonepe.configured ? (phonepe.production ? 'production' : 'sandbox') : 'not-configured',
-    webhook: phonepe.webhookConfigured, upiQr: Boolean(upi), products: catalog.products.length, storage: storage.kind,
+    ok: true, gateway: canPayOnline ? gateway.id : null,
+    paytm: paytm.configured ? (paytm.production ? 'production' : 'staging') : 'not-configured',
+    phonepe: phonepe.configured ? (phonepe.production ? 'production' : 'sandbox') : 'not-configured',
+    webhook: gateway.id === 'PAYTM' ? paytm.configured : phonepe.webhookConfigured, upiQr: Boolean(upi), products: catalog.products.length, storage: storage.kind,
     assistant: assistant.configured,
   }));
 
@@ -338,7 +375,7 @@ function createApp(options = {}) {
   });
 
   // ------------------------------------------------------------------- admin
-  app.use('/admin', adminRoutes({ env, store, storage, payments, phonepe, catalog, upi }));
+  app.use('/admin', adminRoutes({ env, store, storage, payments, gateway, phonepe, gatewayLabel, catalog, upi }));
 
   // ------------------------------------------- old addresses keep working
   const moved = {
@@ -368,11 +405,11 @@ function createApp(options = {}) {
       return res.status(503).render('not-found', { title: 'Something went wrong', noindex: true, serverError: true });
     }
     log.error('[error] ' + req.method + ' ' + req.originalUrl + ': ' + (err && err.stack ? err.stack : err));
-    if (req.path.startsWith('/api/') || req.path.startsWith('/phonepe/')) return res.status(500).json({ error: 'SERVER_ERROR' });
+    if (req.path.startsWith('/api/') || /^\/(phonepe|paytm)\//.test(req.path)) return res.status(500).json({ error: 'SERVER_ERROR' });
     res.status(500).render('not-found', { title: 'Something went wrong', noindex: true, serverError: true });
   });
 
-  app.locals.services = { catalog, store, storage, phonepe, payments, upi, dataDir, knowledge, assistant };
+  app.locals.services = { catalog, store, storage, phonepe, paytm, gateway, payments, upi, dataDir, knowledge, assistant };
   return app;
 }
 

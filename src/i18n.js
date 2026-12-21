@@ -55,8 +55,8 @@ const strings = {
   'home.how.title': ['How to order', 'ऑर्डर कैसे करें'],
   'home.how.1': ['Choose your products and add them to the cart.', 'अपने उत्पाद चुनें और कार्ट में जोड़ें।'],
   'home.how.2': ['Enter your delivery address.', 'अपना डिलीवरी पता भरें।'],
-  'home.how.3': ['Pay securely with PhonePe (UPI, cards, net banking) or scan our UPI QR code.', 'PhonePe (UPI, कार्ड, नेट बैंकिंग) से सुरक्षित भुगतान करें या हमारा UPI QR कोड स्कैन करें।'],
-  'home.how.4': ['PhonePe payments are confirmed instantly. No screenshot needed.', 'PhonePe भुगतान तुरंत कन्फर्म हो जाता है। स्क्रीनशॉट भेजने की ज़रूरत नहीं।'],
+  'home.how.3': ['Pay securely with {gateway} (UPI, cards, net banking) or scan our UPI QR code.', '{gateway} (UPI, कार्ड, नेट बैंकिंग) से सुरक्षित भुगतान करें या हमारा UPI QR कोड स्कैन करें।'],
+  'home.how.4': ['{gateway} payments are confirmed instantly. No screenshot needed.', '{gateway} भुगतान तुरंत कन्फर्म हो जाता है। स्क्रीनशॉट भेजने की ज़रूरत नहीं।'],
   'home.meet': ['Meet Dr. Krishan Chandra', 'डॉ. कृष्ण चंद्र से मिलिए'],
   'home.connect': ['Connect with him directly on WhatsApp', 'व्हाट्सऐप पर सीधे संपर्क करें'],
   'home.pricelist': ['Price list', 'मूल्य सूची'],
@@ -108,9 +108,9 @@ const strings = {
   'checkout.notes': ['Order notes (optional)', 'ऑर्डर नोट (वैकल्पिक)'],
   'checkout.choose': ['Choose state', 'राज्य चुनें'],
   'checkout.summary': ['Order summary', 'ऑर्डर का सारांश'],
-  'checkout.pay': ['Pay securely with PhonePe', 'PhonePe से सुरक्षित भुगतान करें'],
-  'checkout.paying': ['Opening PhonePe…', 'PhonePe खुल रहा है…'],
-  'checkout.secure': ['Payments are processed by PhonePe. UPI, debit and credit cards, and net banking are accepted. We never see your card or UPI PIN.', 'भुगतान PhonePe द्वारा प्रोसेस किया जाता है। UPI, डेबिट/क्रेडिट कार्ड और नेट बैंकिंग स्वीकार्य हैं। आपका कार्ड या UPI पिन हमें कभी नहीं दिखता।'],
+  'checkout.pay': ['Pay securely with {gateway}', '{gateway} से सुरक्षित भुगतान करें'],
+  'checkout.paying': ['Opening {gateway}…', '{gateway} खुल रहा है…'],
+  'checkout.secure': ['Payments are processed by {gateway}. UPI, debit and credit cards, and net banking are accepted. We never see your card or UPI PIN.', 'भुगतान {gateway} द्वारा प्रोसेस किया जाता है। UPI, डेबिट/क्रेडिट कार्ड और नेट बैंकिंग स्वीकार्य हैं। आपका कार्ड या UPI पिन हमें कभी नहीं दिखता।'],
   'checkout.agree': ['By paying you agree to our Terms, Refund Policy and Shipping Policy.', 'भुगतान करके आप हमारी शर्तों, रिफंड नीति और शिपिंग नीति से सहमत होते हैं।'],
   'checkout.unavailable': ['Online payment is being set up. Please order on WhatsApp for now.', 'ऑनलाइन भुगतान अभी सेट किया जा रहा है। कृपया अभी व्हाट्सऐप पर ऑर्डर करें।'],
   'checkout.testmode': ['Test mode: no real money is charged.', 'टेस्ट मोड: कोई वास्तविक पैसा नहीं कटेगा।'],
@@ -129,7 +129,7 @@ const strings = {
   'order.retry': ['Pay now', 'अभी भुगतान करें'],
   'order.number': ['Order number', 'ऑर्डर नंबर'],
   'order.amount': ['Amount', 'राशि'],
-  'order.txn': ['PhonePe transaction ID', 'PhonePe ट्रांज़ैक्शन आईडी'],
+  'order.txn': ['{gateway} transaction ID', '{gateway} ट्रांज़ैक्शन आईडी'],
   'order.mode': ['Paid by', 'भुगतान का तरीका'],
   'order.date': ['Date', 'तारीख'],
   'order.items': ['Items', 'उत्पाद'],
@@ -141,7 +141,7 @@ const strings = {
   'order.save': ['Save this page link to check your order later.', 'बाद में ऑर्डर देखने के लिए इस पेज का लिंक सेव कर लें।'],
 
   'pay.method': ['How would you like to pay?', 'आप भुगतान कैसे करना चाहेंगे?'],
-  'pay.phonepe': ['PhonePe: UPI, cards, net banking', 'PhonePe: UPI, कार्ड, नेट बैंकिंग'],
+  'pay.phonepe': ['{gateway}: UPI, cards, net banking', '{gateway}: UPI, कार्ड, नेट बैंकिंग'],
   'pay.phonepe.sub': ['Instant confirmation', 'तुरंत कन्फर्मेशन'],
   'pay.upiqr': ['Scan UPI QR code', 'UPI QR कोड स्कैन करें'],
   'pay.upiqr.sub': ['Pay from any UPI app; confirmed by our team', 'किसी भी UPI ऐप से भुगतान करें; हमारी टीम पुष्टि करेगी'],
@@ -219,20 +219,24 @@ function isLang(code) {
   return LANG_CODES.includes(code);
 }
 
-function translator(lang) {
+// vars fills placeholders: {gateway} is the online payment provider in use.
+function translator(lang, vars) {
   const extra = locales[lang];
   const idx = lang === 'hi' ? 1 : 0;
-  return function t(key) {
-    if (extra && extra[key]) return extra[key];
+  return function t(key, more) {
     const s = strings[key];
-    if (!s) return key;
-    return s[idx] || s[0];
+    const text = (extra && extra[key]) || (s ? s[idx] || s[0] : key);
+    return fill(text, Object.assign({}, vars, more));
   };
 }
 
+function fill(text, vars) {
+  return text.replace(/\{(\w+)\}/g, (m, name) => (vars[name] == null ? m : vars[name]));
+}
+
 // Subset of strings the browser scripts need.
-function clientStrings(lang) {
-  const t = translator(lang);
+function clientStrings(lang, vars) {
+  const t = translator(lang, vars);
   const keys = ['product.added', 'product.viewcart', 'cart.empty', 'cart.continue', 'cart.item', 'cart.price', 'cart.total', 'cart.subtotal',
     'cart.shipping', 'cart.free', 'cart.remove', 'cart.checkout', 'cart.loading', 'product.qty', 'checkout.pay', 'checkout.paying',
     'checkout.error', 'common.close', 'shop.none', 'order.retry', 'pay.placeorder', 'checkout.unavailable',
@@ -242,4 +246,4 @@ function clientStrings(lang) {
   return out;
 }
 
-module.exports = { translator, clientStrings, strings, locales, LANGS, LANG_CODES, LANG_PREFIX, isLang };
+module.exports = { translator, fill, clientStrings, strings, locales, LANGS, LANG_CODES, LANG_PREFIX, isLang };

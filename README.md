@@ -7,7 +7,7 @@ One Node.js site that replaces both existing sites:
 
 It adds a real cart and checkout with two ways to pay:
 
-1. **PhonePe Payment Gateway** (Standard Checkout v2). The PhonePe pay page opens on top of the checkout page, and the order is confirmed automatically.
+1. **Paytm Payment Gateway**. The customer pays on Paytm's own page, comes back to the order page, and the order is confirmed automatically. (PhonePe is still supported and is used only while Paytm has no credentials.)
 2. **UPI QR** (`mab.037213000550243@axisbank`, Dr Krishan Chandra). The customer sees a QR with the order amount and order number filled in, enters the UPI reference, and your team confirms it in the admin area.
 
 The old sites are not touched by anything here. Keep them live until this one is tested on its own address, then switch the domain.
@@ -28,9 +28,21 @@ cp .env.example .env
 npm start
 ```
 
-Open <http://localhost:3000>. Without PhonePe credentials the PhonePe option is hidden and UPI QR still works.
+Open <http://localhost:3000>. Without Paytm credentials online payment is hidden and UPI QR still works.
 
-To try the PhonePe flow without real credentials, run the stand-in in a second terminal and add these three lines to `.env` (never on the live site):
+To try the Paytm flow without real credentials, run the stand-in in a second terminal and add these three lines to `.env` (never on the live site):
+
+```bash
+npm run fake-paytm
+```
+
+```
+PAYTM_BASE_URL=http://localhost:4300
+PAYTM_MID=FAKEMID
+PAYTM_MERCHANT_KEY="fake-key-16chars"
+```
+
+The same can be done for PhonePe, with the Paytm lines left empty:
 
 ```bash
 npm run fake-phonepe
@@ -52,7 +64,10 @@ npm test
 
 | Setting | Meaning |
 | --- | --- |
-| `SITE_URL` | Public address, for example `https://dkcpecoformulationspvtltd.com`. PhonePe sends customers back here, so it must be exact. |
+| `SITE_URL` | Public address, for example `https://dkcpecoformulationspvtltd.com`. The payment gateway sends customers back here, so it must be exact. |
+| `PAYTM_ENV` | `staging` for test mode, `production` for real payments. |
+| `PAYTM_MID`, `PAYTM_MERCHANT_KEY` | From the Paytm dashboard, Developer Settings, API Keys. Test and live have different values. Keep double quotes around the key in `.env`: a `#` in it would otherwise cut it short. In Vercel's settings paste it without quotes. |
+| `PAYTM_WEBSITE` | "Website" value shown with the keys. Default `WEBSTAGING` for test, `DEFAULT` for live. |
 | `PHONEPE_ENV` | `sandbox` for test mode, `production` for real payments. |
 | `PHONEPE_CLIENT_ID`, `PHONEPE_CLIENT_VERSION`, `PHONEPE_CLIENT_SECRET` | From the PhonePe Business dashboard, Developer Settings. Test mode and production have different values. |
 | `PHONEPE_WEBHOOK_USERNAME`, `PHONEPE_WEBHOOK_PASSWORD` | The username and password you choose when you create the webhook in the PhonePe dashboard. |
@@ -63,9 +78,22 @@ npm test
 | `GROQ_MODEL`, `GROQ_FAST_MODEL` | Optional. Comma-separated Groq model names, best first, for writing the answer and for the search step. |
 | `TRUST_PROXY` | Leave at `1` on normal hosting (the host's HTTPS proxy sits in front of the app). |
 
-The client secret and admin password live only in `.env` on the server. They are never sent to the browser and `.env` is excluded from git.
+The merchant key, client secret and admin password live only in `.env` on the server. They are never sent to the browser and `.env` is excluded from git.
+
+## Paytm setup
+
+1. In the Paytm for Business dashboard open **Developer Settings, API Keys** and copy the **test** Merchant ID, Merchant Key and Website into `.env` (or Vercel's Environment Variables), with `PAYTM_ENV=staging`.
+2. Set `SITE_URL` to the exact public address. Paytm sends customers back to it.
+3. In the dashboard's webhook settings, set the payment notification URL to `https://YOUR-DOMAIN/paytm/webhook`. It is checked with the merchant key, so there is nothing else to configure.
+4. Restart or redeploy. `/healthz` should show `"gateway":"PAYTM"` and `"paytm":"staging"`. Place one test order that succeeds, one that fails and one you cancel.
+5. To go live, put in the **live** Merchant ID, Key and Website, set `PAYTM_ENV=production`, redeploy, and make one small real payment.
+
+Payment confirmation works as described under PhonePe below, using Paytm's Transaction Status API.
 
 ## PhonePe setup
+
+Only needed if PhonePe is used instead of Paytm.
+
 
 1. Sign in at <https://business.phonepe.com> and complete Payment Gateway onboarding for DKC&P Eco Formulations Pvt Ltd (PAN, GST, bank account, website address). PhonePe checks that the site shows contact details, terms, refund and shipping policies; these pages are already in the footer.
 2. **Developer Settings**: switch **Test Mode** on and copy the Client ID, Client Version and Client Secret into `.env` with `PHONEPE_ENV=sandbox`.
@@ -77,7 +105,7 @@ How payment confirmation works:
 
 * The site creates the payment on the server, with the amount taken from the catalogue (never from the browser).
 * After the customer pays, and again when PhonePe calls the webhook, the site asks PhonePe's Order Status API directly. An order is marked paid only when PhonePe reports `COMPLETED` for the full order amount.
-* A background check every five minutes covers customers who close the browser early. The admin order page also has a **Recheck with PhonePe** button.
+* A background check every five minutes covers customers who close the browser early. The admin order page also has a **Recheck payment** button.
 * A payment for the wrong amount, or a second payment on the same order, is flagged in the admin area instead of being silently accepted.
 
 ## Website assistant (chat box)
@@ -114,10 +142,10 @@ To turn UPI QR off, set `"enabled": false`.
 `https://YOUR-DOMAIN/admin` (browser asks for the admin username and password).
 
 * Orders with payment and delivery status, filters and a CSV download.
-* Order page: customer details with call and WhatsApp links, PhonePe attempts, recheck, confirm UPI payment, delivery status and tracking number (shown to the customer on their order page), cancel unpaid order.
+* Order page: customer details with call and WhatsApp links, payment attempts, recheck, confirm UPI payment, delivery status and tracking number (shown to the customer on their order page), cancel unpaid order.
 * Enquiries from the contact form.
 
-Refunds are made in the PhonePe Business dashboard; the site does not issue refunds.
+Refunds are made in the dashboard of the gateway that took the payment; the site does not issue refunds.
 
 ## Changing content
 

@@ -2,8 +2,8 @@
 <section class="section">
   <div class="wrap">
     <h1><%= t('checkout.title') %></h1>
-    <% if (phonepeReady && phonepeTest) { %><p class="notice warn"><%= t('checkout.testmode') %></p><% } %>
-    <% if (!phonepeReady && !upiReady) { %>
+    <% if (onlineReady && onlineTest) { %><p class="notice warn"><%= t('checkout.testmode') %></p><% } %>
+    <% if (!onlineReady && !upiReady) { %>
       <p class="notice"><%= t('checkout.unavailable') %></p>
       <p><a class="btn" href="<%= wa('Hello! I would like to place an order.') %>" target="_blank" rel="noopener"><%= t('home.hero.whatsapp') %></a></p>
     <% } else { %>
@@ -40,15 +40,15 @@
         </fieldset>
         <fieldset>
           <legend><%= t('pay.method') %></legend>
-          <% if (phonepeReady) { %>
+          <% if (onlineReady) { %>
           <label class="pay-option">
-            <input type="radio" name="method" value="PHONEPE" checked>
+            <input type="radio" name="method" value="<%= gatewayId %>" checked>
             <span><strong><%= t('pay.phonepe') %></strong><small><%= t('pay.phonepe.sub') %></small></span>
           </label>
           <% } %>
           <% if (upiReady) { %>
           <label class="pay-option">
-            <input type="radio" name="method" value="UPI_QR"<%= phonepeReady ? '' : ' checked' %>>
+            <input type="radio" name="method" value="UPI_QR"<%= onlineReady ? '' : ' checked' %>>
             <span><strong><%= t('pay.upiqr') %></strong><small><%= t('pay.upiqr.sub') %></small></span>
           </label>
           <% } %>
@@ -58,7 +58,7 @@
         <h2><%= t('checkout.summary') %></h2>
         <div id="summary" aria-live="polite"><p class="muted"><%= t('cart.loading') %></p></div>
         <p class="form-error" id="checkout-error" role="alert" hidden></p>
-        <button class="btn btn-gold btn-block" id="pay-btn" type="submit" disabled><%= phonepeReady ? t('checkout.pay') : t('pay.placeorder') %></button>
+        <button class="btn btn-gold btn-block" id="pay-btn" type="submit" disabled><%= onlineReady ? t('checkout.pay') : t('pay.placeorder') %></button>
         <p class="fine"><%= t('checkout.secure') %></p>
         <p class="fine"><%= t('checkout.agree') %>
           <a href="<%= url('/terms-and-conditions') %>" target="_blank"><%= t('nav.terms') %></a> ·

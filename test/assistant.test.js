@@ -34,7 +34,7 @@ test('every language has every piece of interface text', () => {
     assert.deepEqual(missing, [], code + ' is missing text');
     assert.ok(table['shipping.note'], code + ' delivery note');
     // The same brand and payment words must survive translation.
-    for (const k of ['home.how.3', 'checkout.pay', 'upi.utr']) assert.match(table[k], /PhonePe|UPI/, code + ' ' + k);
+    for (const k of ['home.how.3', 'checkout.pay', 'upi.utr']) assert.match(table[k], /\{gateway\}|UPI/, code + ' ' + k);
   }
   for (const k of keys) assert.ok(strings[k][0] && strings[k][1], k + ' has English and Hindi');
   assert.equal(LANG_PREFIX.exec('/tab'), null);

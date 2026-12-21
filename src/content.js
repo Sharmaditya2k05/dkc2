@@ -137,7 +137,7 @@ const policies = {
 <h2>Personal information we collect</h2>
 <p>When you visit the ${company} website, we automatically collect certain information about your device, including information about your web browser, IP address, time zone, and some of the installed cookies on your device. Additionally, as you browse the Site, we collect information about the individual web pages or products you view, what websites or search terms referred you to the Site, and how you interact with the Site. We refer to this automatically-collected information as “Device Information.” Moreover, we might collect the personal data you provide to us (including but not limited to Name, Surname, Address, payment information, etc.) during registration to be able to fulfill the agreement.</p>
 <h2>Payments</h2>
-<p>Online payments on this website are processed by PhonePe Payment Gateway. Your card number, UPI PIN and bank login details are entered on PhonePe's secure page and are never seen or stored by ${company}. We store only the payment reference and status needed to confirm your order.</p>
+<p>Online payments on this website are processed by {gateway} Payment Gateway. Your card number, UPI PIN and bank login details are entered on {gateway}'s secure page and are never seen or stored by ${company}. We store only the payment reference and status needed to confirm your order.</p>
 <h2>Website assistant</h2>
 <p>The website has an automatic assistant that answers questions about our products. The questions you type there are sent to our AI service provider (Groq) to prepare the answer, and are kept in your browser only until you close the tab. Please do not type personal, card or UPI details in the assistant.</p>
 <h2>Why do we process your data?</h2>

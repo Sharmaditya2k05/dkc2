@@ -142,7 +142,7 @@ function createPhonePe(env, fetchImpl) {
   }
 
   return {
-    configured, production, checkoutJs: hosts.checkoutJs, hosts,
+    id: 'PHONEPE', label: 'PhonePe', configured, production, checkoutJs: hosts.checkoutJs, hosts,
     webhookConfigured: Boolean(env.PHONEPE_WEBHOOK_USERNAME && env.PHONEPE_WEBHOOK_PASSWORD),
     getToken, createPayment, orderStatus, webhookAuthorised,
   };

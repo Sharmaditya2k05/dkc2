@@ -78,7 +78,7 @@ function chunkText(text, max = 700) {
   return chunks;
 }
 
-function buildKnowledge({ catalog, content, sevaks, certificates, business, settings, upi, phonepeReady, formatINR, formatPhone }) {
+function buildKnowledge({ catalog, content, sevaks, certificates, business, settings, upi, gateway, onlineReady, formatINR, formatPhone }) {
   const docs = []; // { title, url, text }
   const add = (title, url, text) => { if (text && String(text).trim()) docs.push({ title, url, text: String(text) }); };
   const phones = business.phones.map(formatPhone).join(', ');
@@ -92,9 +92,9 @@ function buildKnowledge({ catalog, content, sevaks, certificates, business, sett
   const sh = settings.shipping || {};
   const payLines = [
     'How to order on this website: 1. Choose your products and add them to the cart. 2. Go to checkout and enter your name, mobile number and delivery address. 3. Choose how to pay and place the order.',
-    phonepeReady
-      ? 'Payment by PhonePe Payment Gateway: UPI, debit and credit cards and net banking are accepted. PhonePe payments are confirmed instantly and no screenshot is needed. Card numbers and UPI PIN are entered on PhonePe\'s secure page and are never seen by the company.'
-      : 'Online payment by PhonePe (UPI, cards, net banking) is being set up and is not available yet.',
+    onlineReady
+      ? 'Payment by ' + gateway + ' Payment Gateway: UPI, debit and credit cards and net banking are accepted. ' + gateway + ' payments are confirmed instantly and no screenshot is needed. Card numbers and UPI PIN are entered on ' + gateway + '\'s secure page and are never seen by the company.'
+      : 'Online payment by ' + gateway + ' (UPI, cards, net banking) is being set up and is not available yet.',
     upi
       ? 'Payment by UPI QR code: after you place the order the order page shows a QR code with the amount and order number already filled in. Scan it in any UPI app (PhonePe, Google Pay, Paytm, BHIM). After paying, enter the UPI reference number (UTR, usually 12 digits) on the order page. The team checks UPI QR payments during working hours and confirms the order on the order page and on WhatsApp. UPI ID: ' + upi.id + '. Payee name: ' + (upi.payeeName || '') + '.'
       : '',
