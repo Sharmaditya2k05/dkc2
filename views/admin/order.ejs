@@ -1,7 +1,8 @@
 <%- include('_top') %>
+<% var aic = function (n, sz) { return include('../partials/icon', { name: n, size: sz || 18 }); }; %>
 <% var c = o.customer; var ist = function (d) { return d ? new Date(d).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) : ''; }; %>
-<p><a href="/admin">← All orders</a></p>
-<h1>Order <%= o.id %>
+<a class="admin-back" href="/admin"><%- aic('arrow', 16) %>All orders</a>
+<h1 class="admin-h1">Order <%= o.id %>
   <% if (o.status === 'PAID') { %><span class="pill pill-ok">Paid</span><% } else if (o.status === 'CANCELLED') { %><span class="pill">Cancelled</span><% } else { %><span class="pill pill-warn">Not paid</span><% } %>
   <% if (o.flag) { %><span class="pill pill-bad"><%= o.flag %></span><% } %>
 </h1>
@@ -11,8 +12,7 @@
 <% if (o.flag === 'DUPLICATE_PAYMENT') { %><p class="form-error">This order was paid more than once. Refund the extra payment from the payment gateway's dashboard.</p><% } %>
 
 <div class="admin-grid">
-  <section class="card pad">
-    <h2>Customer</h2>
+  <section class="card pad"><h2><%- aic('people', 20) %>Customer</h2>
     <p><strong><%= c.name %></strong><br>
       <a href="tel:+91<%= c.mobile %>">+91 <%= c.mobile %></a>
       · <a href="https://wa.me/91<%= c.mobile %>?text=<%= encodeURIComponent('Namaste ' + c.name + ', regarding your DKC order ' + o.id + ': ') %>" target="_blank" rel="noopener">WhatsApp</a>
@@ -22,8 +22,7 @@
     <p class="muted">Placed <%= ist(o.createdAt) %> · <a href="<%= customerLink %>" target="_blank" rel="noopener">Customer's order page</a></p>
   </section>
 
-  <section class="card pad">
-    <h2>Items</h2>
+  <section class="card pad"><h2><%- aic('cart', 20) %>Items</h2>
     <table class="lines">
       <% o.items.forEach(function (i) { %><tr><td><%= i.qty %> × <%= i.title %></td><td class="num"><%= money(i.linePaise) %></td></tr><% }) %>
       <tr><td>Delivery</td><td class="num"><%= money(o.shippingPaise || 0) %></td></tr>
@@ -31,8 +30,7 @@
     </table>
   </section>
 
-  <section class="card pad">
-    <h2>Payment</h2>
+  <section class="card pad"><h2><%- aic('shield', 20) %>Payment</h2>
     <% if (o.paid) { %>
       <p><strong><%= o.paid.method === 'UPI_QR' ? 'UPI QR (confirmed by admin)' : payLabel(o.paid.method) %></strong> on <%= ist(o.paid.at) %><br>
         <% if (o.paid.transactionId) { %><%= payLabel(o.paid.method) %> transaction: <%= o.paid.transactionId %><br><% } %>
@@ -68,8 +66,7 @@
     <% } %>
   </section>
 
-  <section class="card pad">
-    <h2>Delivery</h2>
+  <section class="card pad"><h2><%- aic('truck', 20) %>Delivery</h2>
     <form method="post" action="/admin/orders/<%= o.id %>/fulfilment" class="stack-form">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <label class="field"><span>Status</span>

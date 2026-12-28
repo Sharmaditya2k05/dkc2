@@ -1,9 +1,31 @@
 <%- include('partials/top') %>
-<section class="section">
-  <div class="wrap narrow">
-    <h1><%= policy.title %></h1>
-    <div class="prose"><%- policy.html %></div>
-    <p class="muted"><%= business.name %> · <%= business.address %> · <a href="mailto:<%= business.email %>"><%= business.email %></a></p>
+<% var ic = function (n, sz) { return include('partials/icon', { name: n, size: sz || 20 }); }; %>
+<% var picons = { 'privacy-policy': 'shield', 'terms-and-conditions': 'badge', 'refund-policy': 'recycle', 'shipping-policy': 'truck' }; %>
+<%- include('partials/phead', { img: '/media/home/terraces.jpg', title: policy.title, crumb: policy.title, lead: business.name }) %>
+<div class="wrap co">
+  <div class="policy-layout">
+    <aside class="policy-nav">
+      <p class="kicker">Policies</p>
+      <nav aria-label="Policies">
+        <% Object.keys(policies).forEach(function (slug) { var p = policies[slug]; %>
+          <a href="<%= url('/' + slug) %>"<% if (p === policy) { %> class="is-on" aria-current="page"<% } %>><%- ic(picons[slug] || 'badge', 20) %><%= p.title %></a>
+        <% }) %>
+      </nav>
+    </aside>
+    <article class="ocard policy-card">
+      <div class="prose"><%- policy.html %></div>
+    </article>
+    <aside class="policy-help">
+      <section class="ocard">
+        <span class="ccard-ic"><%- ic('headset', 24) %></span>
+        <h2>Questions about this policy?</h2>
+        <p class="muted"><%= t('home.help.sub') %></p>
+        <a class="chip-btn" href="tel:+91<%= business.phones[0] %>"><%- ic('phone', 16) %><%= formatPhone(business.phones[0]) %></a>
+        <a class="chip-btn wa" href="<%= wa('Hello! I have a question about your ' + policy.title + '.') %>" target="_blank" rel="noopener"><%- ic('whatsapp', 16) %><%= t('common.whatsapp') %></a>
+        <a class="chip-btn" href="mailto:<%= business.email %>"><%- ic('mail', 16) %><%= business.email %></a>
+      </section>
+      <p class="muted small-print"><%= business.name %><br><%= business.address %><br>GSTIN: <%= business.gst %></p>
+    </aside>
   </div>
-</section>
+</div>
 <%- include('partials/bottom') %>

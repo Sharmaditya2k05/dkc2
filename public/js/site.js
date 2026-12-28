@@ -271,6 +271,9 @@
       empty.hidden = shown > 0;
     };
     search.addEventListener('input', apply);
+    // A search sent from another page (for example the 404 page) arrives as ?q=.
+    var sent = new URLSearchParams(window.location.search).get('q');
+    if (sent) { search.value = sent.slice(0, 60); apply(); }
     document.querySelectorAll('[data-filter]').forEach(function (chip) {
       chip.addEventListener('click', function () {
         active = chip.getAttribute('data-filter');

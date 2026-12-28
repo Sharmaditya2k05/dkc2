@@ -1,16 +1,35 @@
 <%- include('partials/top') %>
-<section class="section">
-  <div class="wrap narrow center">
-    <% if (typeof serverError !== 'undefined' && serverError) { %>
-      <h1>Something went wrong</h1>
-      <p>Please try again in a minute, or contact us on WhatsApp.</p>
-    <% } else { %>
-      <h1><%= t('common.notfound') %></h1>
-      <p><%= t('common.notfound.sub') %></p>
-    <% } %>
-    <div class="btn-row center">
-      <a class="btn" href="<%= url('/') %>"><%= t('common.gohome') %></a>
-      <a class="btn btn-ghost" href="<%= url('/shop') %>"><%= t('nav.shop') %></a>
+<% var ic = function (n, sz) { return include('partials/icon', { name: n, size: sz || 20 }); }; %>
+<% var err = typeof serverError !== 'undefined' && serverError; %>
+<section class="nf">
+  <img src="/media/home/field.jpg" alt="" width="1280" height="720">
+  <div class="wrap nf-in">
+    <div class="nf-card">
+      <span class="nf-code" aria-hidden="true"><%= err ? '500' : '4' %><% if (!err) { %><span class="nf-leaf"><%- ic('sprout', 64) %></span>4<% } %></span>
+      <% if (err) { %>
+        <h1>Something went wrong</h1>
+        <p>Please try again in a minute, or contact us on WhatsApp.</p>
+      <% } else { %>
+        <h1><%= t('common.notfound') %></h1>
+        <p><%= t('common.notfound.sub') %></p>
+        <form class="search2 nf-search" action="<%= url('/shop') %>" method="get" role="search">
+          <%- ic('search', 20) %><label class="sr" for="nf-q"><%= t('nav.search') %></label>
+          <input id="nf-q" name="q" type="search" placeholder="<%= t('shop.search') %>">
+        </form>
+      <% } %>
+      <div class="btn-row">
+        <a class="btn" href="<%= url('/') %>"><%= t('common.gohome') %></a>
+        <a class="btn btn-gold" href="<%= url('/shop') %>"><%- ic('cart', 20) %><%= t('nav.shop') %></a>
+        <a class="btn btn-outline" href="<%= wa('Hello! I could not find a page on your website.') %>" target="_blank" rel="noopener"><%- ic('whatsapp', 20) %><%= t('common.whatsapp') %></a>
+      </div>
+      <% if (!err) { %>
+      <ul class="nf-links">
+        <li><a href="<%= url('/kachra-mitra-dkc') %>"><%= t('nav.kachra') %></a></li>
+        <li><a href="<%= url('/our-kisan-sevaks') %>"><%= t('nav.sevaks') %></a></li>
+        <li><a href="<%= url('/product-videos') %>"><%= t('nav.videos') %></a></li>
+        <li><a href="<%= url('/contact-us') %>"><%= t('nav.contact') %></a></li>
+      </ul>
+      <% } %>
     </div>
   </div>
 </section>

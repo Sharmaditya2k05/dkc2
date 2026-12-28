@@ -166,7 +166,7 @@ function createApp(options = {}) {
   app.get('/contact-us', page('contact', (req) => ({ title: 'Contact Us', sent: req.query.sent === '1', formError: false, values: {} })));
 
   for (const slug of Object.keys(policies)) {
-    app.get('/' + slug, page('policy', { title: policies[slug].title, policy: policies[slug] }));
+    app.get('/' + slug, page('policy', { title: policies[slug].title, policy: policies[slug], policies }));
   }
 
   const formLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 8 });

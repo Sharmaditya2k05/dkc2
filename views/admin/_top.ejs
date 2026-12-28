@@ -6,17 +6,19 @@
 <meta name="robots" content="noindex,nofollow">
 <title><%= title %> | DKC admin</title>
 <link rel="icon" type="image/png" href="/media/brand/logo.png">
-<link rel="stylesheet" href="/css/site.css?v=5">
+<link rel="stylesheet" href="/css/site.css?v=11">
 </head>
+<% var aic = function (n, sz) { return include('../partials/icon', { name: n, size: sz || 18 }); };
+   var section = title === 'Enquiries' ? 'enq' : 'orders'; %>
 <body class="admin">
 <header class="admin-bar">
   <div class="wrap admin-bar-in">
-    <strong>DKC&amp;P admin</strong>
-    <nav>
-      <a href="/admin">Orders</a>
-      <a href="/admin/enquiries">Enquiries</a>
-      <a href="/admin/orders.csv">Download CSV</a>
-      <a href="/" target="_blank" rel="noopener">View site</a>
+    <a class="admin-brand" href="/admin"><img src="/media/brand/logo-wide.png" alt="" width="70" height="32"><span>DKC&amp;P <small>Admin</small></span></a>
+    <nav class="admin-nav" aria-label="Admin">
+      <a href="/admin"<% if (section === 'orders') { %> class="is-on" aria-current="page"<% } %>><%- aic('cart') %>Orders</a>
+      <a href="/admin/enquiries"<% if (section === 'enq') { %> class="is-on" aria-current="page"<% } %>><%- aic('mail') %>Enquiries</a>
+      <a href="/admin/orders.csv"><%- aic('chart') %>Download CSV</a>
+      <a href="/" target="_blank" rel="noopener"><%- aic('globe') %>View site</a>
     </nav>
   </div>
 </header>

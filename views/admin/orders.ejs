@@ -1,5 +1,6 @@
 <%- include('_top') %>
-<h1>Orders</h1>
+<% var aic = function (n, sz) { return include('../partials/icon', { name: n, size: sz || 18 }); }; %>
+<div class="admin-head"><h1>Orders</h1><a class="btn btn-outline btn-small" href="/admin/orders.csv">Download CSV</a></div>
 <p class="admin-meta">
   <span class="pill <%= gateway.indexOf('LIVE') > -1 ? 'pill-ok' : 'pill-warn' %>"><%= gateway %></span>
   <span class="pill <%= webhook ? 'pill-ok' : 'pill-warn' %>">Webhook: <%= webhook ? 'configured' : 'not configured' %></span>
@@ -7,10 +8,10 @@
   <span class="pill <%= upi ? 'pill-ok' : '' %>">UPI QR: <%= upi ? upi.id : 'off' %></span>
 </p>
 <div class="stats">
-  <a class="stat" href="/admin?status=PAID"><b><%= counts.PAID %></b><span>Paid</span></a>
-  <div class="stat"><b><%= counts.toShip %></b><span>Paid, to dispatch</span></div>
-  <a class="stat<%= counts.upiClaims ? ' stat-alert' : '' %>" href="/admin?status=PENDING_PAYMENT"><b><%= counts.upiClaims %></b><span>UPI payments to verify</span></a>
-  <a class="stat" href="/admin?status=PENDING_PAYMENT"><b><%= counts.PENDING_PAYMENT %></b><span>Not paid</span></a>
+  <a class="stat stat-paid" href="/admin?status=PAID"><span class="stat-ic"><%- aic('check', 22) %></span><b><%= counts.PAID %></b><span>Paid</span></a>
+  <div class="stat stat-ship"><span class="stat-ic"><%- aic('truck', 22) %></span><b><%= counts.toShip %></b><span>Paid, to dispatch</span></div>
+  <a class="stat stat-upi<%= counts.upiClaims ? ' stat-alert' : '' %>" href="/admin?status=PENDING_PAYMENT"><span class="stat-ic"><%- aic('shield', 22) %></span><b><%= counts.upiClaims %></b><span>UPI payments to verify</span></a>
+  <a class="stat stat-unpaid" href="/admin?status=PENDING_PAYMENT"><span class="stat-ic"><%- aic('bolt', 22) %></span><b><%= counts.PENDING_PAYMENT %></b><span>Not paid</span></a>
 </div>
 <p class="chips">
   <a class="chip<%= !filter ? ' is-on' : '' %>" href="/admin">All</a>
@@ -18,8 +19,8 @@
   <a class="chip<%= filter === 'PENDING_PAYMENT' ? ' is-on' : '' %>" href="/admin?status=PENDING_PAYMENT">Not paid</a>
   <a class="chip<%= filter === 'CANCELLED' ? ' is-on' : '' %>" href="/admin?status=CANCELLED">Cancelled</a>
 </p>
-<% if (!orders.length) { %><p class="empty">No orders yet.</p><% } else { %>
-<div class="table-scroll">
+<% if (!orders.length) { %><div class="admin-empty"><%- aic('cart', 40) %><p>No orders yet.</p></div><% } else { %>
+<div class="table-scroll admin-card">
 <table class="admin-table">
   <thead><tr><th>Order</th><th>Date (IST)</th><th>Customer</th><th>Items</th><th class="num">Total</th><th>Payment</th><th>Delivery</th></tr></thead>
   <tbody>

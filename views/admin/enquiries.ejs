@@ -1,7 +1,8 @@
 <%- include('_top') %>
-<h1>Enquiries</h1>
-<% if (!enquiries.length) { %><p class="empty">No enquiries yet.</p><% } else { %>
-<div class="table-scroll">
+<% var aic = function (n, sz) { return include('../partials/icon', { name: n, size: sz || 18 }); }; %>
+<div class="admin-head"><h1>Enquiries</h1><span class="pill"><%= enquiries.length %></span></div>
+<% if (!enquiries.length) { %><div class="admin-empty"><%- aic('mail', 40) %><p>No enquiries yet.</p></div><% } else { %>
+<div class="table-scroll admin-card">
 <table class="admin-table">
   <thead><tr><th>Date (IST)</th><th>Name</th><th>Phone</th><th>Email</th><th>Message</th></tr></thead>
   <tbody>
