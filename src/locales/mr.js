@@ -247,4 +247,5 @@ module.exports = {
   'cart.each': 'प्रत्येकी',
   'checkout.saved': 'तुमच्या मागील ऑर्डरमधून भरले',
   'checkout.fix': 'कृपया लाल रंगातील रकाने तपासा.',
+  'common.copy': 'कॉपी करा',
 };

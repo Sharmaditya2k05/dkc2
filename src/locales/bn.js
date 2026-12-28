@@ -247,4 +247,5 @@ module.exports = {
   'cart.each': 'প্রতিটি',
   'checkout.saved': 'আপনার আগের অর্ডার থেকে ভরা হয়েছে',
   'checkout.fix': 'অনুগ্রহ করে লাল চিহ্নিত ঘরগুলো দেখুন।',
+  'common.copy': 'কপি করুন',
 };

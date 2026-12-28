@@ -218,6 +218,7 @@ const strings = {
   'order.verifying.sub': ['Thank you. Our team checks UPI payments during working hours and will confirm your order on this page and on WhatsApp.', 'धन्यवाद। हमारी टीम कार्य समय में UPI भुगतान जाँचती है और इसी पेज तथा व्हाट्सऐप पर आपका ऑर्डर कन्फर्म करेगी।'],
   'order.yourref': ['Your UPI reference', 'आपका UPI रेफरेंस'],
   'order.payoptions': ['Choose a way to pay', 'भुगतान का तरीका चुनें'],
+  'common.copy': ['Copy', 'कॉपी करें'],
 
   'contact.title': ['Contact us', 'संपर्क करें'],
   'contact.sub': ['Reach out for assistance with your farming product needs.', 'खेती के उत्पादों से जुड़ी किसी भी सहायता के लिए संपर्क करें।'],

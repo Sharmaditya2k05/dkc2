@@ -247,4 +247,5 @@ module.exports = {
   'cart.each': 'દરેક',
   'checkout.saved': 'તમારા છેલ્લા ઑર્ડરમાંથી ભર્યું',
   'checkout.fix': 'કૃપા કરીને લાલ રંગવાળા ખાના તપાસો.',
+  'common.copy': 'કૉપિ કરો',
 };

@@ -267,6 +267,7 @@ function createApp(options = {}) {
       title: 'Order ' + o.id, noindex: true, order: o, state,
       onlineReady: canPayOnline, onlineTest: !gateway.production, upi, upiPayLink: upi ? upiLink(upi, o) : null,
       upiSubmitted: Boolean(o.upi && o.upi.utr), utrError: req.query.utr === 'bad',
+      imageFor: (slug) => { const p = catalog.get(slug); return p && p.images[0] ? p.images[0].thumb : null; },
       pageData: { orderId: o.id, k: o.token, state, checkoutJs: canPayOnline ? gateway.checkoutJs || null : null },
     });
   }));
