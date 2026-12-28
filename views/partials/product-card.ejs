@@ -1,5 +1,5 @@
 <% var nm = splitTitle(p.title); %>
-<article class="pcard" data-product data-title="<%= p.title.toLowerCase() %>" data-collections="<%= (p.collections || []).join('|') %>">
+<article class="pcard" data-product data-price="<%= p.pricePaise %>" data-title="<%= p.title.toLowerCase() %>" data-collections="<%= (p.collections || []).join('|') %>">
   <a class="pcard-media" href="<%= url('/product/' + p.slug) %>" tabindex="-1" aria-hidden="true">
     <% if (p.images[0]) { %><img src="<%= p.images[0].thumb %>" alt="" loading="lazy" width="480" height="480"><% } %>
     <% if (p.ribbon) { %><span class="ribbon"><%= p.ribbon %></span><% } %>

@@ -22,10 +22,36 @@
   }
   D.money = money;
 
+  // Small inline icons (same drawings as views/partials/icon.ejs).
+  var ICONS = {
+    trash: 'M4 7h16M9 7V4.500h6V7M6.500 7l1 13h9l1-13M10 11v6M14 11v6',
+    minus: 'M5 12h14', plus: 'M12 5v14M5 12h14',
+    arrow: 'M4 12h15m-5-5 5 5-5 5',
+    basket: 'M3 10h18l-1.800 9.500a1.500 1.500 0 0 1-1.500 1.200H6.300a1.500 1.500 0 0 1-1.500-1.200ZM7.500 10 10 4.500M16.500 10 14 4.500M12 10V6.500M12 6.500c0-2 1.500-3 3.500-3 0 2-1.500 3-3.500 3Z'
+  };
+  function icon(name, size) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('width', size || 20); svg.setAttribute('height', size || 20);
+    svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('class', 'ic');
+    var path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', ICONS[name]); path.setAttribute('fill', 'none'); path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '1.600'); path.setAttribute('stroke-linecap', 'round'); path.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(path);
+    return svg;
+  }
+
   function renderEmpty() {
     root.textContent = '';
-    root.appendChild(el('p', { class: 'empty', text: D.t('cart.empty') }));
-    root.appendChild(el('p', {}, [el('a', { class: 'btn', href: D.url('/shop'), text: D.t('cart.continue') })]));
+    var shop = el('a', { class: 'btn btn-gold btn-lg', href: D.url('/shop') });
+    shop.appendChild(document.createTextNode(D.t('nav.shop') + ' '));
+    shop.appendChild(icon('arrow', 20));
+    root.appendChild(el('div', { class: 'cart-empty' }, [
+      el('span', { class: 'cart-empty-art' }, [icon('basket', 56)]),
+      el('h2', { text: D.t('cart.empty') }),
+      el('p', { class: 'muted', text: D.t('cart.emptySub') }),
+      shop
+    ]));
   }
 
   function load() {
@@ -47,6 +73,7 @@
 
   function render(q) {
     root.textContent = '';
+    var list = el('div', { class: 'cart-items' });
     q.lines.forEach(function (l) {
       var input = el('input', { type: 'number', inputmode: 'numeric', min: '1', max: String(D.client.maxQty), value: String(l.qty), 'aria-label': D.t('product.qty') });
       input.addEventListener('change', function () {
@@ -54,36 +81,40 @@
         D.cart.set(l.slug, v);
         load();
       });
-      var remove = el('button', { type: 'button', class: 'link-btn', text: D.t('cart.remove') });
+      var minus = el('button', { type: 'button', 'data-qty': '-1', 'aria-label': '-' }, [icon('minus', 16)]);
+      var plus = el('button', { type: 'button', 'data-qty': '1', 'aria-label': '+' }, [icon('plus', 16)]);
+      var remove = el('button', { type: 'button', class: 'cart-remove', 'aria-label': D.t('cart.remove') + ': ' + l.title, title: D.t('cart.remove') }, [icon('trash', 20)]);
       remove.addEventListener('click', function () { D.cart.set(l.slug, 0); load(); });
-      root.appendChild(el('div', { class: 'cart-line' }, [
-        l.image ? el('img', { src: l.image, alt: '', width: '76', height: '76' }) : el('span'),
-        el('div', {}, [
+      list.appendChild(el('article', { class: 'cart-row' }, [
+        el('a', { class: 'cart-thumb', href: D.url('/product/' + l.slug), tabindex: '-1', 'aria-hidden': 'true' },
+          [l.image ? el('img', { src: l.image, alt: '', width: '88', height: '88' }) : null]),
+        el('div', { class: 'cart-info' }, [
           el('h3', {}, [el('a', { href: D.url('/product/' + l.slug), text: l.title })]),
-          el('span', { class: 'muted', text: money(l.unitPaise) }),
-          el('div', { class: 'cart-controls' }, [
-            el('label', { class: 'qty' }, [
-              el('button', { type: 'button', 'data-qty': '-1', 'aria-label': '-', text: '−' }),
-              input,
-              el('button', { type: 'button', 'data-qty': '1', 'aria-label': '+', text: '+' })
-            ]),
-            remove
-          ])
+          el('p', { class: 'muted', text: money(l.unitPaise) + ' ' + D.t('cart.each') + ' · ' + D.t('shop.incl') })
         ]),
-        el('div', { class: 'line-total', text: money(l.linePaise) })
+        el('label', { class: 'qty' }, [minus, input, plus]),
+        el('div', { class: 'cart-line-total', text: money(l.linePaise) }),
+        remove
       ]));
     });
-    var totals = el('div', { class: 'totals' }, [
-      el('div', {}, [el('span', { text: D.t('cart.subtotal') }), el('span', { text: money(q.subtotalPaise) })]),
-      el('div', {}, [el('span', { text: D.t('cart.shipping') }), el('span', { text: q.shippingPaise ? money(q.shippingPaise) : '—' })]),
-      el('div', { class: 'grand' }, [el('span', { text: D.t('cart.total') }), el('span', { text: money(q.totalPaise) })])
+    list.appendChild(el('a', { class: 'link-arrow cart-continue', href: D.url('/shop'), text: '← ' + D.t('cart.continue') }));
+
+    var rows = el('dl', { class: 'sum-rows' }, [
+      el('div', {}, [el('dt', { text: D.t('cart.subtotal') }), el('dd', { text: money(q.subtotalPaise) })]),
+      el('div', {}, [el('dt', { text: D.t('cart.shipping') }), el('dd', { text: q.shippingPaise ? money(q.shippingPaise) : '—' })]),
+      el('div', { class: 'grand' }, [el('dt', { text: D.t('cart.total') }), el('dd', { text: money(q.totalPaise) })])
     ]);
-    root.appendChild(totals);
-    if (q.shippingNote && !q.shippingPaise) root.appendChild(el('p', { class: 'fine', text: q.shippingNote }));
-    root.appendChild(el('div', { class: 'btn-row' }, [
-      el('a', { class: 'btn btn-gold', href: D.url('/checkout'), text: D.t('cart.checkout') }),
-      el('a', { class: 'btn btn-ghost', href: D.url('/shop'), text: D.t('cart.continue') })
-    ]));
+    var go = el('a', { class: 'btn btn-gold btn-lg btn-block', href: D.url('/checkout') });
+    go.appendChild(document.createTextNode(D.t('cart.checkout') + ' '));
+    go.appendChild(icon('arrow', 20));
+    var side = el('aside', { class: 'sum-card' }, [
+      el('h2', { text: D.t('checkout.summary') }),
+      rows,
+      q.shippingNote && !q.shippingPaise ? el('p', { class: 'fine', text: q.shippingNote }) : null,
+      go,
+      el('p', { class: 'fine center', text: D.t('shop.incl') })
+    ]);
+    root.appendChild(el('div', { class: 'cart-layout' }, [list, side]));
   }
 
   load();

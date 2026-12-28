@@ -145,7 +145,7 @@ function createApp(options = {}) {
     });
   });
 
-  app.get('/cart', page('cart', { title: 'Cart', noindex: true }));
+  app.get('/cart', page('cart', () => ({ title: 'Cart', noindex: true, suggest: catalog.featured().slice(0, 4) })));
 
   app.get('/checkout', page('checkout', () => ({
     title: 'Checkout', noindex: true, states: config.INDIAN_STATES,

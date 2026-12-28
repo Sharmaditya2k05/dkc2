@@ -116,6 +116,17 @@ const strings = {
   'shop.none': ['No products match your search.', 'आपकी खोज से कोई उत्पाद नहीं मिला।'],
   'shop.incl': ['Inclusive of GST', 'GST सहित'],
   'shop.inclShort': ['Incl. GST', 'GST सहित'],
+  'shop.sort': ['Sort by', 'क्रम'],
+  'shop.sort.pop': ['Popular', 'लोकप्रिय'],
+  'shop.sort.low': ['Price: low to high', 'कीमत: कम से ज़्यादा'],
+  'shop.sort.high': ['Price: high to low', 'कीमत: ज़्यादा से कम'],
+  'shop.clear': ['Clear search', 'खोज हटाएँ'],
+  'shop.help': ['Can\'t find what you need? Order by phone or WhatsApp.', 'जो चाहिए वह नहीं मिला? फ़ोन या व्हाट्सऐप पर ऑर्डर करें।'],
+  'cart.emptySub': ['Add Dr. Krishan Chandra\'s mother cultures to get started.', 'शुरू करने के लिए डॉ. कृष्ण चंद्र जी के मदर कल्चर जोड़ें।'],
+  'cart.suggest': ['You may also like', 'आपको ये भी पसंद आ सकते हैं'],
+  'cart.each': ['each', 'प्रति'],
+  'checkout.saved': ['Saved from your last order', 'आपके पिछले ऑर्डर से भरा गया'],
+  'checkout.fix': ['Please check the highlighted fields.', 'कृपया लाल रंग वाले खाने जाँचें।'],
 
   'product.add': ['Add to cart', 'कार्ट में जोड़ें'],
   'product.buy': ['Buy now', 'अभी खरीदें'],
@@ -286,7 +297,7 @@ function clientStrings(lang, vars) {
   const t = translator(lang, vars);
   const keys = ['product.added', 'product.viewcart', 'cart.empty', 'cart.continue', 'cart.item', 'cart.price', 'cart.total', 'cart.subtotal',
     'cart.shipping', 'cart.free', 'cart.remove', 'cart.checkout', 'cart.loading', 'product.qty', 'checkout.pay', 'checkout.paying',
-    'checkout.error', 'common.close', 'shop.none', 'order.retry', 'pay.placeorder', 'checkout.unavailable',
+    'checkout.error', 'common.close', 'shop.none', 'cart.emptySub', 'cart.each', 'shop.incl', 'nav.shop', 'checkout.fix', 'checkout.summary', 'order.retry', 'pay.placeorder', 'checkout.unavailable',
     'chat.thinking', 'chat.error', 'chat.busy', 'chat.more', 'chat.welcome'];
   const out = {};
   for (const k of keys) out[k] = t(k);

@@ -44,7 +44,15 @@
     var q = r.json;
     var table = document.createElement('table');
     table.className = 'lines';
-    q.lines.forEach(function (l) { table.appendChild(row(l.title + ' × ' + l.qty, money(l.linePaise))); });
+    q.lines.forEach(function (l) {
+      var tr = row(l.title + ' × ' + l.qty, money(l.linePaise), 'item');
+      if (l.image) {
+        var img = document.createElement('img');
+        img.src = l.image; img.alt = ''; img.width = 48; img.height = 48;
+        tr.firstChild.insertBefore(img, tr.firstChild.firstChild);
+      }
+      table.appendChild(tr);
+    });
     table.appendChild(row(D.t('cart.shipping'), q.shippingPaise ? money(q.shippingPaise) : '—'));
     table.appendChild(row(D.t('cart.total'), money(q.totalPaise), 'total'));
     summary.textContent = '';
@@ -60,6 +68,13 @@
     btn.disabled = false;
   }).catch(function () { showError(D.t('checkout.error')); });
 
+  // Clear a field's red highlight as soon as the customer edits it.
+  form.addEventListener('input', function (e) {
+    var f = e.target.closest && e.target.closest('.field.has-error');
+    if (f) f.classList.remove('has-error');
+    if (!form.querySelector('.has-error')) errorBox.hidden = true;
+  });
+
   form.addEventListener('change', function (e) {
     if (e.target.name === 'method') labelButton(totalText);
   });
@@ -68,7 +83,11 @@
   var SAVED = 'dkc_customer_v1';
   try {
     var saved = JSON.parse(localStorage.getItem(SAVED) || 'null');
-    if (saved) Object.keys(saved).forEach(function (k) { if (form.elements[k] && !form.elements[k].value && k !== 'method') form.elements[k].value = saved[k]; });
+    if (saved) {
+      Object.keys(saved).forEach(function (k) { if (form.elements[k] && !form.elements[k].value && k !== 'method') form.elements[k].value = saved[k]; });
+      var hint = document.getElementById('saved-hint');
+      if (hint) hint.hidden = false;
+    }
   } catch (e) { /* ignore */ }
 
   form.addEventListener('submit', function (e) {
@@ -93,6 +112,8 @@
           if (input) { input.closest('.field').classList.add('has-error'); first = first || input; }
         });
         if (first) first.focus();
+        errorBox.textContent = D.t('checkout.fix');
+        errorBox.hidden = false;
         throw new Error('fields');
       }
       if (!j.statusUrl) throw new Error(r.status === 503 ? 'unavailable' : 'failed');

@@ -256,5 +256,23 @@
         apply();
       });
     });
+    // Sort by price; "Popular" puts the cards back in their original order.
+    var sort = document.getElementById('shop-sort');
+    var cards = Array.prototype.slice.call(grid.querySelectorAll('[data-product]'));
+    if (sort) sort.addEventListener('change', function () {
+      var list = cards.slice();
+      var price = function (c) { return parseInt(c.getAttribute('data-price'), 10) || 0; };
+      if (sort.value === 'low') list.sort(function (a, b) { return price(a) - price(b); });
+      if (sort.value === 'high') list.sort(function (a, b) { return price(b) - price(a); });
+      list.forEach(function (c) { grid.appendChild(c); });
+    });
+    var clear = document.getElementById('shop-clear');
+    if (clear) clear.addEventListener('click', function () {
+      search.value = '';
+      active = '';
+      document.querySelectorAll('[data-filter]').forEach(function (c) { c.classList.toggle('is-on', !c.getAttribute('data-filter')); });
+      apply();
+      search.focus();
+    });
   }
 })();

@@ -1,27 +1,50 @@
 <%- include('partials/top') %>
-<section class="page-head" style="--bg:url('/media/shop/boxes.jpg')">
+<% var ic = function (n, sz) { return include('partials/icon', { name: n, size: sz || 20 }); }; %>
+<section class="phead">
+  <img src="/media/home/field.jpg" alt="" width="1080" height="1350">
   <div class="wrap">
+    <nav class="crumbs2" aria-label="Breadcrumb"><a href="<%= url('/') %>"><%= t('nav.home') %></a><%- ic('right', 14) %><span aria-current="page"><%= t('shop.title') %></span></nav>
     <h1><%= t('shop.title') %></h1>
     <p><%= t('shop.intro') %></p>
   </div>
 </section>
-<section class="section">
-  <div class="wrap">
-    <div class="shop-tools">
-      <div class="chips" role="group" aria-label="Filter">
-        <button class="chip is-on" type="button" data-filter=""><%= t('shop.all') %></button>
-        <% collections.forEach(function (c) { %><button class="chip" type="button" data-filter="<%= c %>"><%= c %></button><% }) %>
-      </div>
-      <label class="search">
+<div class="wrap shop2">
+  <div class="shopbar">
+    <div class="chips" role="group" aria-label="Filter">
+      <button class="chip is-on" type="button" data-filter=""><%= t('shop.all') %></button>
+      <% collections.forEach(function (c) { %><button class="chip" type="button" data-filter="<%= c %>"><%= c %></button><% }) %>
+    </div>
+    <div class="shopbar-right">
+      <label class="search2">
+        <%- ic('search', 20) %>
         <span class="sr"><%= t('shop.search') %></span>
         <input type="search" id="shop-search" placeholder="<%= t('shop.search') %>" autocomplete="off">
       </label>
+      <label class="sort2">
+        <span class="sr"><%= t('shop.sort') %></span>
+        <select id="shop-sort" aria-label="<%= t('shop.sort') %>">
+          <option value=""><%= t('shop.sort') %>: <%= t('shop.sort.pop') %></option>
+          <option value="low"><%= t('shop.sort.low') %></option>
+          <option value="high"><%= t('shop.sort.high') %></option>
+        </select>
+      </label>
     </div>
-    <div class="grid products" id="shop-grid">
-      <% products.forEach(function (p) { %><%- include('partials/product-card', { p: p }) %><% }) %>
-    </div>
-    <p class="empty" id="shop-empty" hidden><%= t('shop.none') %></p>
-    <p class="muted center"><%= t('shop.incl') %></p>
   </div>
-</section>
+  <div class="grid products" id="shop-grid">
+    <% products.forEach(function (p) { %><%- include('partials/product-card', { p: p }) %><% }) %>
+  </div>
+  <div class="empty2" id="shop-empty" hidden>
+    <%- ic('search', 44) %>
+    <p><%= t('shop.none') %></p>
+    <button class="btn btn-outline" type="button" id="shop-clear"><%= t('shop.clear') %></button>
+  </div>
+  <section class="helpbar" aria-label="<%= t('shop.help') %>">
+    <%- ic('leaf', 44) %>
+    <p class="helpbar-text"><b><%= t('shop.help') %></b><span><%= t('home.help.sub') %></span></p>
+    <div class="helpbar-btns">
+      <a class="cta-pill" href="tel:+91<%= business.phones[0] %>"><%- ic('phone', 24) %><span><small><%= t('home.help.call') %></small><%= formatPhone(business.phones[0]) %></span></a>
+      <a class="cta-pill dark" href="<%= wa('Hello! I would like to place an order.') %>" target="_blank" rel="noopener"><%- ic('whatsapp', 26) %><span><small><%= t('home.help.wa') %></small><%= formatPhone(business.phones[0]) %></span></a>
+    </div>
+  </section>
+</div>
 <%- include('partials/bottom') %>

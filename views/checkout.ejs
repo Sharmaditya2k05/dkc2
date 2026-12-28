@@ -1,7 +1,9 @@
 <%- include('partials/top') %>
-<section class="section">
+<% var ic = function (n, sz) { return include('partials/icon', { name: n, size: sz || 20 }); }; %>
+<section class="checkout2">
   <div class="wrap">
-    <h1><%= t('checkout.title') %></h1>
+    <nav class="crumbs2" aria-label="Breadcrumb"><a href="<%= url('/') %>"><%= t('nav.home') %></a><%- ic('right', 14) %><a href="<%= url('/cart') %>"><%= t('nav.cart') %></a><%- ic('right', 14) %><span aria-current="page"><%= t('checkout.title') %></span></nav>
+    <h1 class="page-title"><%= t('checkout.title') %></h1>
     <% if (onlineReady && onlineTest) { %><p class="notice warn"><%= t('checkout.testmode') %></p><% } %>
     <% if (!onlineReady && !upiReady) { %>
       <p class="notice"><%= t('checkout.unavailable') %></p>
@@ -9,8 +11,9 @@
     <% } else { %>
     <form class="checkout" id="checkout-form" novalidate>
       <div class="checkout-main">
-        <fieldset>
-          <legend><%= t('checkout.contact') %></legend>
+        <p class="saved-hint" id="saved-hint" hidden><%- ic('check', 18) %><%= t('checkout.saved') %></p>
+        <fieldset class="co-step">
+          <legend><b>1</b><%= t('checkout.contact') %></legend>
           <label class="field"><span><%= t('checkout.name') %></span>
             <input name="name" autocomplete="name" required maxlength="80"></label>
           <label class="field"><span><%= t('checkout.mobile') %></span>
@@ -18,8 +21,8 @@
           <label class="field"><span><%= t('checkout.email') %></span>
             <input name="email" type="email" autocomplete="email" maxlength="120"></label>
         </fieldset>
-        <fieldset>
-          <legend><%= t('checkout.address') %></legend>
+        <fieldset class="co-step">
+          <legend><b>2</b><%= t('checkout.address') %></legend>
           <label class="field"><span><%= t('checkout.address1') %></span>
             <input name="address1" autocomplete="address-line1" required maxlength="200"></label>
           <label class="field"><span><%= t('checkout.address2') %></span>
@@ -38,28 +41,32 @@
           <label class="field"><span><%= t('checkout.notes') %></span>
             <textarea name="notes" rows="2" maxlength="500"></textarea></label>
         </fieldset>
-        <fieldset>
-          <legend><%= t('pay.method') %></legend>
+        <fieldset class="co-step">
+          <legend><b>3</b><%= t('pay.method') %></legend>
+          <div class="pay-cards">
           <% if (onlineReady) { %>
           <label class="pay-option">
             <input type="radio" name="method" value="<%= gatewayId %>" checked>
-            <span><strong><%= t('pay.phonepe') %></strong><small><%= t('pay.phonepe.sub') %></small></span>
+            <span class="pay-text"><strong><%= t('pay.phonepe') %></strong><small><%= t('pay.phonepe.sub') %></small>
+              <span class="pay-marks mini" aria-hidden="true"><i class="pm-paytm"><%= gatewayName %></i><i class="pm-upi">UPI</i><i class="pm-visa">VISA</i><i class="pm-rupay">RuPay</i></span></span>
           </label>
           <% } %>
           <% if (upiReady) { %>
           <label class="pay-option">
             <input type="radio" name="method" value="UPI_QR"<%= onlineReady ? '' : ' checked' %>>
-            <span><strong><%= t('pay.upiqr') %></strong><small><%= t('pay.upiqr.sub') %></small></span>
+            <span class="pay-text"><strong><%= t('pay.upiqr') %></strong><small><%= t('pay.upiqr.sub') %></small>
+              <span class="pay-marks mini" aria-hidden="true"><i class="pm-upi">UPI</i><i>GPay</i><i>PhonePe</i><i>BHIM</i></span></span>
           </label>
           <% } %>
+          </div>
         </fieldset>
       </div>
       <aside class="checkout-side">
         <h2><%= t('checkout.summary') %></h2>
         <div id="summary" aria-live="polite"><p class="muted"><%= t('cart.loading') %></p></div>
         <p class="form-error" id="checkout-error" role="alert" hidden></p>
-        <button class="btn btn-gold btn-block" id="pay-btn" type="submit" disabled><%= onlineReady ? t('checkout.pay') : t('pay.placeorder') %></button>
-        <p class="fine"><%= t('checkout.secure') %></p>
+        <button class="btn btn-gold btn-lg btn-block" id="pay-btn" type="submit" disabled><%= onlineReady ? t('checkout.pay') : t('pay.placeorder') %></button>
+        <p class="fine secure-line"><%- ic('shield', 20) %><span><%= t('checkout.secure') %></span></p>
         <p class="fine"><%= t('checkout.agree') %>
           <a href="<%= url('/terms-and-conditions') %>" target="_blank"><%= t('nav.terms') %></a> ·
           <a href="<%= url('/refund-policy') %>" target="_blank"><%= t('nav.refund') %></a> ·

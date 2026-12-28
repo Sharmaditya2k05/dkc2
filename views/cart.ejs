@@ -1,9 +1,21 @@
 <%- include('partials/top') %>
-<section class="section">
-  <div class="wrap narrow">
-    <h1><%= t('cart.title') %></h1>
-    <div id="cart-root" aria-live="polite"><p class="muted"><%= t('cart.loading') %></p></div>
-    <noscript><p class="notice">Please enable JavaScript to use the cart, or order on WhatsApp: <%= formatPhone(business.phones[0]) %></p></noscript>
-  </div>
-</section>
+<% var ic = function (n, sz) { return include('partials/icon', { name: n, size: sz || 20 }); }; %>
+<div class="wrap cart2">
+  <nav class="crumbs2" aria-label="Breadcrumb"><a href="<%= url('/') %>"><%= t('nav.home') %></a><%- ic('right', 14) %><span aria-current="page"><%= t('cart.title') %></span></nav>
+  <h1 class="page-title"><%= t('cart.title') %></h1>
+  <div id="cart-root" aria-live="polite"><p class="muted"><%= t('cart.loading') %></p></div>
+  <noscript><p class="notice">Please enable JavaScript to use the cart, or order on WhatsApp: <%= formatPhone(business.phones[0]) %></p></noscript>
+  <ul class="pdp-trust cart-trust">
+    <li><%- ic('badge', 28) %><%= t('trust.original') %></li>
+    <li><%- ic('shield', 28) %><%= t('trust.secure') %></li>
+    <li><%- ic('truck', 28) %><%= t('trust.delivery') %></li>
+    <li><%- ic('headset', 28) %><%= t('trust.support') %></li>
+  </ul>
+  <section class="home-sec">
+    <div class="sec-head"><h2><%= t('cart.suggest') %></h2><a class="more" href="<%= url('/shop') %>"><%= t('home.viewall') %><%- ic('arrow', 20) %></a></div>
+    <div class="grid products">
+      <% suggest.forEach(function (p) { %><%- include('partials/product-card', { p: p }) %><% }) %>
+    </div>
+  </section>
+</div>
 <%- include('partials/bottom', { scripts: ['/js/cart.js'] }) %>
