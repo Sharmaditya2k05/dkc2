@@ -1,21 +1,19 @@
 <%- include('partials/top') %>
-<section class="page-head" style="--bg:url('/media/home/terraces.jpg')">
-  <div class="wrap">
-    <h1><%= t('nav.certificates') %></h1>
-    <p>Registrations, trademarks and laboratory test reports for our products.</p>
-  </div>
-</section>
-<% certificates.forEach(function (g, gi) { %>
-<section class="section<%= gi % 2 ? ' tint' : '' %>">
-  <div class="wrap">
-    <h2><%= g.title %></h2>
-    <% if (g.note) { %><p class="muted"><%= g.note %></p><% } %>
-    <div class="grid docs">
+<% var ic = function (n, sz) { return include('partials/icon', { name: n, size: sz || 20 }); }; %>
+<%- include('partials/phead', { img: '/media/home/terraces.jpg', title: t('nav.certificates'), crumb: t('nav.certificates'), lead: 'Registered, recognised and trademarked. Registrations, trademarks and laboratory test reports for our products.' }) %>
+<div class="wrap co">
+  <ul class="badges">
+    <% ['Startup India', 'Udyam (MSME)', 'ICAR-IIFSR', 'Trademark ®', 'GST registered', 'Lab tested'].forEach(function (b) { %><li><%- ic('badge', 22) %><%= b %></li><% }) %>
+  </ul>
+  <% certificates.forEach(function (g, gi) { %>
+  <section class="ocard cert-group">
+    <div class="sec-head"><div><h2><%= g.title %></h2><% if (g.note) { %><p class="muted"><%= g.note %></p><% } %></div><span class="pill"><%= g.images.length %></span></div>
+    <div class="docs2">
       <% g.images.forEach(function (im, i) { %>
-        <a href="<%= im.src %>" data-lightbox="cert-<%= gi %>"><img src="<%= im.thumb %>" alt="<%= g.title %>, document <%= i + 1 %>" loading="lazy" width="520" height="700"></a>
+        <a href="<%= im.src %>" data-lightbox="cert-<%= gi %>"><img src="<%= im.thumb %>" alt="<%= g.title %>, document <%= i + 1 %>" loading="lazy" width="520" height="700"><span><%- ic('zoom', 18) %></span></a>
       <% }) %>
     </div>
-  </div>
-</section>
-<% }) %>
+  </section>
+  <% }) %>
+</div>
 <%- include('partials/bottom') %>

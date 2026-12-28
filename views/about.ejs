@@ -1,31 +1,48 @@
 <%- include('partials/top') %>
-<section class="page-head" style="--bg:url('/media/about/corn-field.jpg')">
-  <div class="wrap">
-    <h1><%= t('nav.about') %></h1>
-    <p>Guiding you towards sustainable organic farming</p>
-  </div>
-</section>
-<section class="section">
-  <div class="wrap split">
-    <div>
-      <h2>Guiding you Towards Sustainable Organic Farming</h2>
+<% var ic = function (n, sz) { return include('partials/icon', { name: n, size: sz || 22 }); }; %>
+<%- include('partials/phead', { img: '/media/about/corn-field.jpg', title: t('nav.about'), crumb: t('nav.about'), lead: 'Guiding you towards sustainable organic farming' }) %>
+<div class="wrap co">
+  <section class="story">
+    <div class="story-photo"><img src="/media/about/portrait.jpg" alt="Dr. Krishan Chandra holding an OWDC bottle" loading="lazy" width="599" height="800"></div>
+    <div class="story-text">
+      <p class="kicker"><%= t('home.f.eyebrow') %></p>
+      <h2><%= business.founder %> <span class="pill"><%= t('home.f.badge') %></span></h2>
       <p><%= founder.background %></p>
-      <p class="tag">Trusted by Farmers · किसानों का भरोसा</p>
+      <ul class="mini-stats">
+        <li><b>10,00,000+</b><span><%= t('stat.farmers') %></span></li>
+        <li><b><%= t('stat.years') %></b><span><%= t('stat.years.sub') %></span></li>
+        <li><b>1999</b><span>First liquid PMB formulation in India</span></li>
+      </ul>
     </div>
-    <img class="rounded" src="/media/about/portrait.jpg" alt="Dr. Krishan Chandra holding an OWDC bottle" loading="lazy" width="700" height="900">
-  </div>
-</section>
-<section class="section tint">
-  <div class="wrap split reverse">
-    <img class="rounded" src="/media/about/with-minister.jpg" alt="Dr. Krishan Chandra being honoured" loading="lazy" width="900" height="700">
-    <div>
-      <h2>Approach</h2>
+  </section>
+
+  <section class="split2">
+    <div class="split2-photo"><img src="/media/about/with-minister.jpg" alt="Dr. Krishan Chandra being honoured by Shri Nitin Gadkari" loading="lazy" width="1400" height="1133"><span class="photo-tag"><%- ic('trophy', 18) %><%= t('stat.honour') %> <%= t('stat.gadkari') %></span></div>
+    <div class="ocard">
+      <p class="kicker">Our approach</p>
+      <h2>Science that farmers can multiply themselves</h2>
       <p><%= founder.approach %></p>
       <div class="btn-row">
-        <a class="btn" href="<%= url('/key-contributions') %>"><%= t('nav.contributions') %></a>
-        <a class="btn btn-ghost" href="<%= url('/shop') %>"><%= t('home.hero.cta') %></a>
+        <a class="btn" href="<%= url('/key-contributions') %>"><%= t('nav.contributions') %><%- ic('arrow', 18) %></a>
+        <a class="btn btn-outline" href="<%= url('/shop') %>"><%= t('home.h.shop') %></a>
       </div>
     </div>
-  </div>
-</section>
+  </section>
+
+  <section class="facts">
+    <div><%- ic('badge', 30) %><p><b><%= business.name %></b><span>Noida, Uttar Pradesh</span></p></div>
+    <div><%- ic('shield', 30) %><p><b>GSTIN</b><span><%= business.gst %></span></p></div>
+    <div><%- ic('people', 30) %><p><b>10,00,000+ <%= t('stat.farmers') %></b><span><%= t('brand.tagline') %></span></p></div>
+    <div><%- ic('india', 30) %><p><b><%= t('stat.india') %></b><span><%= t('trust.delivery') %></span></p></div>
+  </section>
+
+  <section class="helpbar">
+    <%- ic('pin', 40) %>
+    <p class="helpbar-text"><b>Visit our Noida office or call us</b><span><%= business.address %></span></p>
+    <div class="helpbar-btns">
+      <a class="cta-pill" href="https://www.google.com/maps/search/?api=1&amp;query=<%= encodeURIComponent('DKC&P Eco Formulations, ' + business.address) %>" target="_blank" rel="noopener"><%- ic('pin', 24) %><span><small>Google Maps</small>Get directions</span></a>
+      <a class="cta-pill dark" href="tel:+91<%= business.phones[0] %>"><%- ic('phone', 24) %><span><small><%= t('home.help.call') %></small><%= formatPhone(business.phones[0]) %></span></a>
+    </div>
+  </section>
+</div>
 <%- include('partials/bottom') %>

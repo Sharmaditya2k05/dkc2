@@ -1,0 +1,9 @@
+<%# Page header band: field photo, breadcrumb, serif title. Params: img, title, lead (optional). %>
+<section class="phead">
+  <img src="<%= img %>" alt="" width="1280" height="720">
+  <div class="wrap">
+    <nav class="crumbs2" aria-label="Breadcrumb"><a href="<%= url('/') %>"><%= t('nav.home') %></a><%- include('icon', { name: 'right', size: 14 }) %><span aria-current="page"><%= crumb || title %></span></nav>
+    <h1><%= title %></h1>
+    <% if (typeof lead !== 'undefined' && lead) { %><p><%= lead %></p><% } %>
+  </div>
+</section>

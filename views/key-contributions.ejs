@@ -1,40 +1,44 @@
 <%- include('partials/top') %>
-<section class="page-head" style="--bg:url('/media/home/terraces.jpg')">
-  <div class="wrap">
-    <h1><%= kc.title %></h1>
-    <p><%= kc.lead %></p>
-  </div>
-</section>
-<section class="section">
-  <div class="wrap split">
-    <div class="timeline">
-      <% kc.items.forEach(function (it) { %>
-        <article>
-          <h2><%= it.h %></h2>
-          <p><%= it.p %></p>
-        </article>
+<% var ic = function (n, sz) { return include('partials/icon', { name: n, size: sz || 22 }); }; %>
+<% var icons = ['flask', 'sprout', 'shield', 'chart', 'handsprout', 'leaf']; %>
+<%- include('partials/phead', { img: '/media/home/terraces.jpg', title: kc.title, crumb: t('nav.contributions'), lead: kc.lead }) %>
+<div class="wrap co">
+  <div class="kc-layout">
+    <ol class="tl">
+      <% kc.items.forEach(function (it, i) {
+           var m = it.h.match(/\(([^)]+)\)\s*$/); var year = m ? m[1] : '';
+           var head = m ? it.h.slice(0, m.index).trim() : it.h; %>
+        <li>
+          <span class="tl-dot"><%- ic(icons[i % icons.length], 22) %></span>
+          <div class="tl-card">
+            <% if (year) { %><span class="tl-year"><%= year %></span><% } %>
+            <h2><%= head %></h2>
+            <p><%= it.p %></p>
+          </div>
+        </li>
       <% }) %>
-    </div>
-    <aside class="sticky-side">
-      <img class="rounded" src="/media/key/portrait.jpg" alt="Dr. Krishan Chandra" loading="lazy" width="700" height="700">
-      <blockquote><%= kc.quote %></blockquote>
+    </ol>
+    <aside class="kc-side">
+      <img src="/media/key/portrait.jpg" alt="Dr. Krishan Chandra" loading="lazy" width="757" height="1600">
+      <blockquote class="quote"><%= kc.quote %></blockquote>
     </aside>
   </div>
-</section>
-<section class="section tint">
-  <div class="wrap">
-    <h2>Contributions for Farmers Seva · किसान सेवा</h2>
-    <% founder.contributions.forEach(function (p) { %><p><%= p %></p><% }) %>
-  </div>
-</section>
-<section class="section">
-  <div class="wrap">
-    <h2><%= kc.galleryTitle %></h2>
-    <div class="grid photos">
+
+  <section class="ocard band">
+    <p class="kicker"><%= t('brand.tagline') %> · <span lang="hi"><%= business.taglineHi %></span></p>
+    <h2>Contributions for Farmers Seva</h2>
+    <div class="cols3">
+      <% founder.contributions.forEach(function (p) { %><p><%= p %></p><% }) %>
+    </div>
+  </section>
+
+  <section class="home-sec">
+    <div class="sec-head"><h2><%= kc.galleryTitle %></h2></div>
+    <div class="masonry">
       <% gallery.forEach(function (im, i) { %>
         <a href="<%= im.src %>" data-lightbox="journey"><img src="<%= im.thumb %>" alt="Dr. Krishan Chandra, photo <%= i + 1 %>" loading="lazy" width="520" height="390"></a>
       <% }) %>
     </div>
-  </div>
-</section>
+  </section>
+</div>
 <%- include('partials/bottom') %>

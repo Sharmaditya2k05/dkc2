@@ -1,37 +1,53 @@
 <%- include('partials/top') %>
-<section class="page-head" style="--bg:url('/media/home/field.jpg')">
-  <div class="wrap">
-    <h1>DKC Kisan Sevaks · किसान सेवक</h1>
-    <p>List of Kisan Sevaks from whom you can buy our products · हमारे किसान सेवक</p>
+<% var ic = function (n, sz) { return include('partials/icon', { name: n, size: sz || 20 }); }; %>
+<% var states = sevaks.sevaks.map(function (s) { return s.state; }).filter(function (s, i, a) { return s && a.indexOf(s) === i; }).sort(); %>
+<%- include('partials/phead', { img: '/media/home/field.jpg', title: 'Our Kisan Sevaks · किसान सेवक', crumb: t('nav.sevaks'), lead: "Our Kisan Sevaks bring Dr. Krishan Chandra's methods to farmers in their own region. Buy DKC products from a Sevak near you." }) %>
+<div class="wrap co">
+  <div class="people2">
+    <% sevaks.people.forEach(function (im, i) { %>
+      <a href="<%= im.src %>" data-lightbox="sevaks"><img src="<%= im.thumb %>" alt="Kisan Sevak, photo <%= i + 1 %>" loading="lazy" width="200" height="200"></a>
+    <% }) %>
   </div>
-</section>
-<section class="section">
-  <div class="wrap">
-    <div class="people">
-      <% sevaks.people.forEach(function (im, i) { %>
-        <a href="<%= im.src %>" data-lightbox="sevaks"><img src="<%= im.thumb %>" alt="Kisan Sevak, photo <%= i + 1 %>" loading="lazy" width="200" height="200"></a>
-      <% }) %>
-    </div>
-    <div class="grid sevaks">
-      <% sevaks.sevaks.forEach(function (s) { %>
-      <article class="card sevak">
-        <div class="card-body">
-          <p class="tag"><%= s.state %></p>
-          <h2><%= s.name %></h2>
-          <% if (s.person) { %><p class="card-sub"><%= s.person %></p><% } %>
-          <% s.lines.forEach(function (l) { %><p><%= l %></p><% }) %>
-          <% if (s.covers) { %><p><strong>Areas covered:</strong> <%= s.covers %></p><% } %>
-          <% if (s.languages) { %><p class="muted">Languages: <%= s.languages %></p><% } %>
-          <p class="sevak-contact">
-            <% s.phones.forEach(function (p) { %><a class="btn btn-small btn-ghost" href="tel:+91<%= p %>"><%= t('common.call') %> <%= formatPhone(p) %></a><% }) %>
-            <% if (s.whatsapp) { %><a class="btn btn-small" href="<%= wa('Hello! I want to buy DKC products.', '91' + s.whatsapp) %>" target="_blank" rel="noopener"><%= t('common.whatsapp') %></a><% } %>
-          </p>
-          <% if (s.email) { %><p><a href="mailto:<%= s.email %>"><%= s.email %></a></p><% } %>
-          <% if (s.payQr) { %><p><a class="link-btn" href="<%= s.payQr %>" data-lightbox="qr-<%= s.key %>">View this Kisan Sevak's payment QR</a></p><% } %>
-        </div>
-      </article>
-      <% }) %>
-    </div>
+
+  <div class="shopbar sevak-bar" data-list-filter="#sevak-grid">
+    <label class="sort2"><span class="sr">State</span>
+      <select data-filter-state aria-label="State">
+        <option value="">All states</option>
+        <% states.forEach(function (s) { %><option><%= s %></option><% }) %>
+      </select>
+    </label>
+    <label class="search2"><%- ic('search', 20) %><span class="sr">Search</span>
+      <input type="search" data-filter-text placeholder="Search name, city or area" autocomplete="off"></label>
   </div>
-</section>
+
+  <div class="sevak-grid" id="sevak-grid">
+    <% sevaks.sevaks.forEach(function (s) { %>
+    <article class="scard" data-state="<%= s.state %>" data-text="<%= [s.name, s.person, s.state, s.covers].concat(s.lines).join(' ').toLowerCase() %>">
+      <header>
+        <span class="scard-av"><%= s.name.trim().charAt(0) %></span>
+        <div><h2><%= s.name %></h2><% if (s.person) { %><p><%= s.person %></p><% } %></div>
+        <span class="pill"><%= s.state %></span>
+      </header>
+      <% s.lines.forEach(function (l) { %><p class="scard-line"><%= l %></p><% }) %>
+      <% if (s.covers) { %><p class="scard-line"><%- ic('pin', 16) %> <b>Areas covered:</b> <%= s.covers %></p><% } %>
+      <% if (s.languages) { %><p class="scard-line muted">Languages: <%= s.languages %></p><% } %>
+      <% if (s.email) { %><p class="scard-line"><%- ic('mail', 16) %> <a href="mailto:<%= s.email %>"><%= s.email %></a></p><% } %>
+      <div class="scard-actions">
+        <% s.phones.forEach(function (p) { %><a class="btn btn-outline" href="tel:+91<%= p %>"><%- ic('phone', 18) %><%= formatPhone(p) %></a><% }) %>
+        <% if (s.whatsapp) { %><a class="btn order-wa" href="<%= wa('Hello! I want to buy DKC products.', '91' + s.whatsapp) %>" target="_blank" rel="noopener"><%- ic('whatsapp', 18) %><%= t('common.whatsapp') %></a><% } %>
+      </div>
+      <% if (s.payQr) { %><a class="scard-qr" href="<%= s.payQr %>" data-lightbox="qr-<%= s.key %>">View this Kisan Sevak's payment QR</a><% } %>
+    </article>
+    <% }) %>
+  </div>
+  <div class="empty2" data-filter-empty hidden><%- ic('search', 44) %><p>No Kisan Sevak matches. Please call us and we will help you find one.</p></div>
+
+  <section class="helpbar">
+    <%- ic('handsprout', 44) %>
+    <p class="helpbar-text"><b>Become a Kisan Sevak</b><span>Help farmers in your area use Dr. Krishan Chandra's mother cultures.</span></p>
+    <div class="helpbar-btns">
+      <a class="cta-pill dark" href="<%= wa('Hello! I would like to become a DKC Kisan Sevak. My name, village, district and state are: ') %>" target="_blank" rel="noopener"><%- ic('whatsapp', 26) %><span><small><%= t('home.help.wa') %></small><%= formatPhone(business.phones[0]) %></span></a>
+    </div>
+  </section>
+</div>
 <%- include('partials/bottom') %>

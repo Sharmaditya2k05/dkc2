@@ -1,46 +1,80 @@
 <%- include('partials/top') %>
+<% var ic = function (n, sz) { return include('partials/icon', { name: n, size: sz || 22 }); }; %>
 <% var first = lang === 'hi' ? km.hi : km.en; var second = lang === 'hi' ? km.en : km.hi; %>
-<section class="page-head" style="--bg:url('/media/kachra/waste.jpg')">
-  <div class="wrap">
-    <h1><%= first.title %></h1>
-    <p><%= first.lead %></p>
-  </div>
-</section>
-<% [first, second].forEach(function (k, idx) { %>
-<section class="section<%= idx ? ' tint' : '' %>"<%= k === km.hi ? ' lang=hi' : ' lang=en' %>>
-  <div class="wrap split">
+<% var sizes = (first.sizes.split(':')[1] || first.sizes).split(',').map(function (s) { return s.trim(); }).filter(Boolean); %>
+<% var ficons = ['bolt', 'recycle', 'flask', 'shield', 'leaf', 'chart', 'sprout', 'badge']; %>
+<section class="km-hero">
+  <img src="/media/kachra/waste.jpg" alt="" width="1400" height="935">
+  <div class="wrap km-hero-in">
     <div>
-      <% if (idx) { %><h2><%= k.title %></h2><p class="lead"><%= k.lead %></p><% } %>
-      <p class="tag"><%= k.sizes %></p>
-      <p><%= k.intro %></p>
-      <h2><%= k.featuresTitle %></h2>
-      <dl class="features">
-        <% k.features.forEach(function (f) { %><dt><%= f[0] %></dt><dd><%= f[1] %></dd><% }) %>
-      </dl>
-      <h2><%= k.howTitle %></h2>
-      <ol class="steps"><% k.how.forEach(function (s) { %><li><%= s %></li><% }) %></ol>
-      <p><%= k.closing %></p>
-      <h2><%= k.pricingTitle %></h2>
-      <ul><% k.pricing.forEach(function (s) { %><li><%= s %></li><% }) %></ul>
+      <nav class="crumbs2" aria-label="Breadcrumb"><a href="<%= url('/') %>"><%= t('nav.home') %></a><%- ic('right', 14) %><span aria-current="page"><%= t('nav.kachra') %></span></nav>
+      <h1><%= first.title %></h1>
+      <p class="lead"><%= first.lead %></p>
+      <div class="size-chips"><% sizes.forEach(function (s) { %><span><%= s %></span><% }) %></div>
+      <div class="btn-row">
+        <% if (kmProducts[0]) { %><a class="btn btn-gold btn-lg" href="<%= url('/product/' + kmProducts[0].slug) %>"><%- ic('cart', 22) %><%= t('product.buy') %></a><% } %>
+        <a class="btn btn-outline btn-lg" href="<%= wa('Hello! I want a bulk quote for Kachra Mitra-DKC.') %>" target="_blank" rel="noopener"><%- ic('whatsapp', 22) %>Request bulk quote</a>
+      </div>
     </div>
-    <aside class="sticky-side">
-      <% if (!idx) { %>
-        <img class="rounded" src="/media/kachra/can.jpg" alt="Kachra Mitra-DKC can" loading="lazy" width="700" height="900">
-        <% kmProducts.forEach(function (p) { %>
-          <a class="mini-product" href="<%= url('/product/' + p.slug) %>"><span><%= p.title %></span><b><%= money(p.pricePaise) %></b></a>
-        <% }) %>
-        <p class="muted"><%= t('contact.callwa') %>: <% business.phones.slice(0, 3).forEach(function (p, i) { %><a href="tel:+91<%= p %>"><%= formatPhone(p) %></a><%= i < 2 ? ', ' : '' %><% }) %></p>
-      <% } %>
-    </aside>
+    <div class="km-can"><img src="/media/kachra/can.jpg" alt="Kachra Mitra-DKC can" width="853" height="1280"></div>
   </div>
 </section>
-<% }) %>
-<section class="section">
-  <div class="wrap">
-    <h2><%= t('product.videos') %></h2>
+
+<section class="hstats">
+  <div class="wrap hstats-in">
+    <div class="hstat"><%- ic('flask', 34) %><p><b>50 L → 500 L</b><span>1:10 dilution with water</span></p></div>
+    <div class="hstat"><%- ic('recycle', 34) %><p><b>25 days</b><span>to compost, no turning</span></p></div>
+    <div class="hstat"><%- ic('bolt', 34) %><p><b>Within 1 hour</b><span>starts working, controls odour</span></p></div>
+    <div class="hstat"><%- ic('chart', 34) %><p><b>19 days</b><span>with weekly turning</span></p></div>
+  </div>
+</section>
+
+<div class="wrap co">
+  <section class="home-sec" lang="<%= first === km.hi ? 'hi' : 'en' %>">
+    <p class="intro-lead"><%= first.intro %></p>
+    <div class="sec-head"><h2><%= first.featuresTitle %></h2></div>
+    <div class="feature-grid">
+      <% first.features.forEach(function (f, i) { %>
+        <article class="fcard"><span class="fcard-ic"><%- ic(ficons[i % ficons.length], 26) %></span><h3><%= f[0] %></h3><p><%= f[1] %></p></article>
+      <% }) %>
+    </div>
+
+    <div class="sec-head"><h2><%= first.howTitle %></h2></div>
+    <ol class="how-steps">
+      <% first.how.forEach(function (s, i) { %><li><b><%= i + 1 %></b><p><%= s %></p></li><% }) %>
+    </ol>
+    <p class="muted"><%= first.closing %></p>
+  </section>
+
+  <section class="km-buy">
+    <div class="ocard">
+      <h2><%= first.pricingTitle %></h2>
+      <ul class="ticks"><% first.pricing.forEach(function (s) { %><li><%- ic('check', 18) %><span><%= s %></span></li><% }) %></ul>
+      <p class="muted"><%= t('contact.callwa') %>: <% business.phones.slice(0, 3).forEach(function (p, i) { %><a href="tel:+91<%= p %>"><%= formatPhone(p) %></a><%= i < 2 ? ', ' : '' %><% }) %></p>
+    </div>
+    <div class="grid products km-products">
+      <% kmProducts.forEach(function (p) { %><%- include('partials/product-card', { p: p }) %><% }) %>
+    </div>
+  </section>
+
+  <details class="ocard other-lang" lang="<%= second === km.hi ? 'hi' : 'en' %>">
+    <summary><%= second === km.hi ? 'हिन्दी में पढ़ें' : 'Read in English' %><%- ic('chevron', 18) %></summary>
+    <h2><%= second.title %></h2>
+    <p><%= second.lead %></p>
+    <p><%= second.intro %></p>
+    <h3><%= second.featuresTitle %></h3>
+    <ul><% second.features.forEach(function (f) { %><li><b><%= f[0] %>:</b> <%= f[1] %></li><% }) %></ul>
+    <h3><%= second.howTitle %></h3>
+    <ol><% second.how.forEach(function (s) { %><li><%= s %></li><% }) %></ol>
+    <h3><%= second.pricingTitle %></h3>
+    <ul><% second.pricing.forEach(function (s) { %><li><%= s %></li><% }) %></ul>
+  </details>
+
+  <section class="home-sec">
+    <div class="sec-head"><h2><%= t('product.videos') %></h2></div>
     <div class="grid videos">
       <% km.videos.forEach(function (v) { %><%- include('partials/video', { v: v }) %><% }) %>
     </div>
-  </div>
-</section>
+  </section>
+</div>
 <%- include('partials/bottom') %>

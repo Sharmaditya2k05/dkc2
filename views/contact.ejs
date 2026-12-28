@@ -1,44 +1,72 @@
 <%- include('partials/top') %>
-<section class="page-head" style="--bg:url('/media/contact/farmer-field.jpg')">
-  <div class="wrap">
-    <h1><%= t('contact.title') %></h1>
-    <p><%= t('contact.sub') %></p>
-  </div>
-</section>
-<section class="section">
-  <div class="wrap split">
-    <div>
-      <h2><%= business.name %></h2>
-      <dl class="kv">
-        <dt><%= t('contact.callwa') %></dt>
-        <dd><% business.phones.forEach(function (p) { %><a href="tel:+91<%= p %>"><%= formatPhone(p) %></a><br><% }) %><%= business.landline %></dd>
-        <dt>Email</dt><dd><a href="mailto:<%= business.email %>"><%= business.email %></a></dd>
-        <dt><%= t('contact.address') %></dt><dd><%= business.address %></dd>
-        <dt>GSTIN</dt><dd><%= business.gst %></dd>
-      </dl>
-      <h3><%= t('home.hero.whatsapp') %></h3>
-      <div class="btn-row">
-        <% business.whatsappCatalogues.forEach(function (n) { %>
-          <a class="btn btn-small btn-ghost" href="https://wa.me/c/<%= n %>" target="_blank" rel="noopener">+<%= n.slice(0, 2) %> <%= n.slice(2, 7) %> <%= n.slice(7) %></a>
-        <% }) %>
-      </div>
+<% var ic = function (n, sz) { return include('partials/icon', { name: n, size: sz || 20 }); }; %>
+<%- include('partials/phead', { img: '/media/contact/farmer-field.jpg', title: t('contact.title'), crumb: t('nav.contact'), lead: t('contact.sub') }) %>
+<div class="wrap co">
+  <div class="contact-layout">
+    <div class="contact-info">
+      <section class="ocard ccard">
+        <span class="ccard-ic"><%- ic('pin', 24) %></span>
+        <div>
+          <h2><%= t('contact.address') %></h2>
+          <p><b><%= business.name %></b><br><%= business.address %></p>
+          <p class="muted">GSTIN: <%= business.gst %></p>
+          <a class="link-arrow" href="https://www.google.com/maps/search/?api=1&amp;query=<%= encodeURIComponent('DKC&P Eco Formulations, ' + business.address) %>" target="_blank" rel="noopener">Get directions<%- ic('arrow', 18) %></a>
+        </div>
+      </section>
+      <section class="ocard ccard">
+        <span class="ccard-ic"><%- ic('phone', 24) %></span>
+        <div class="ccard-body">
+          <h2><%= t('contact.callwa') %></h2>
+          <ul class="phone-list">
+            <% business.phones.forEach(function (p) { %>
+              <li><b><%= formatPhone(p) %></b>
+                <span><a class="chip-btn" href="tel:+91<%= p %>"><%- ic('phone', 16) %><%= t('common.call') %></a><a class="chip-btn wa" href="<%= wa('Hello! I have a question about DKC products.', '91' + p) %>" target="_blank" rel="noopener"><%- ic('whatsapp', 16) %><%= t('common.whatsapp') %></a></span></li>
+            <% }) %>
+            <li><b><%= business.landline %></b><span class="muted">Landline</span></li>
+          </ul>
+        </div>
+      </section>
+      <section class="ocard ccard">
+        <span class="ccard-ic"><%- ic('mail', 24) %></span>
+        <div>
+          <h2>Email</h2>
+          <p><a href="mailto:<%= business.email %>"><%= business.email %></a></p>
+        </div>
+      </section>
+      <section class="ocard ccard">
+        <span class="ccard-ic"><%- ic('whatsapp', 24) %></span>
+        <div class="ccard-body">
+          <h2><%= t('footer.wacat') %></h2>
+          <div class="btn-row">
+            <% business.whatsappCatalogues.forEach(function (n) { %>
+              <a class="chip-btn wa" href="https://wa.me/c/<%= n %>" target="_blank" rel="noopener">+<%= n.slice(0, 2) %> <%= n.slice(2, 7) %> <%= n.slice(7) %></a>
+            <% }) %>
+          </div>
+        </div>
+      </section>
     </div>
     <div>
-      <% if (sent) { %><p class="notice ok" role="status"><%= t('contact.thanks') %></p><% } %>
-      <% if (formError) { %><p class="form-error" role="alert"><%= t('contact.invalid') %></p><% } %>
-      <form class="card form-card" method="post" action="<%= url('/contact-us') %>">
-        <label class="field"><span><%= t('contact.name') %></span>
-          <input name="name" required maxlength="80" autocomplete="name" value="<%= values.name || '' %>"></label>
-        <label class="field"><span><%= t('contact.phone') %></span>
-          <input name="phone" type="tel" inputmode="numeric" required maxlength="14" autocomplete="tel-national" value="<%= values.phone || '' %>"></label>
-        <label class="field"><span><%= t('contact.email') %></span>
-          <input name="email" type="email" maxlength="120" autocomplete="email" value="<%= values.email || '' %>"></label>
-        <label class="field"><span><%= t('contact.message') %></span>
-          <textarea name="message" rows="5" required maxlength="2000"><%= values.message || '' %></textarea></label>
-        <label class="hp" aria-hidden="true">Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label>
-        <button class="btn" type="submit"><%= t('contact.send') %></button>
-      </form>
+      <section class="ocard contact-form">
+        <h2><%= t('home.help.title') %></h2>
+        <p class="muted"><%= t('home.help.sub') %></p>
+        <% if (sent) { %><p class="notice ok" role="status"><%= t('contact.thanks') %></p><% } %>
+        <% if (formError) { %><p class="form-error" role="alert"><%= t('contact.invalid') %></p><% } %>
+        <form method="post" action="<%= url('/contact-us') %>">
+          <div class="field-row">
+            <label class="field"><span><%= t('contact.name') %></span>
+              <input name="name" required maxlength="80" autocomplete="name" value="<%= values.name || '' %>"></label>
+            <label class="field"><span><%= t('contact.phone') %></span>
+              <input name="phone" type="tel" inputmode="numeric" required maxlength="14" autocomplete="tel-national" value="<%= values.phone || '' %>"></label>
+          </div>
+          <label class="field"><span><%= t('contact.email') %></span>
+            <input name="email" type="email" maxlength="120" autocomplete="email" value="<%= values.email || '' %>"></label>
+          <label class="field"><span><%= t('contact.message') %></span>
+            <textarea name="message" rows="6" required maxlength="2000"><%= values.message || '' %></textarea></label>
+          <label class="hp" aria-hidden="true">Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label>
+          <button class="btn btn-gold btn-lg btn-block" type="submit"><%= t('contact.send') %><%- ic('arrow', 20) %></button>
+        </form>
+      </section>
     </div>
   </div>
-</section>
+</div>
 <%- include('partials/bottom') %>

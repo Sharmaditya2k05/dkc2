@@ -231,6 +231,28 @@
     close.focus();
   }
 
+  // Kisan Sevak list: filter by state and by text.
+  document.querySelectorAll('[data-list-filter]').forEach(function (bar) {
+    var list = document.querySelector(bar.getAttribute('data-list-filter'));
+    if (!list) return;
+    var stateSel = bar.querySelector('[data-filter-state]');
+    var text = bar.querySelector('[data-filter-text]');
+    var none = document.querySelector('[data-filter-empty]');
+    var run = function () {
+      var st = stateSel ? stateSel.value : '';
+      var q = text ? text.value.trim().toLowerCase() : '';
+      var shown = 0;
+      list.querySelectorAll('[data-state]').forEach(function (card) {
+        var ok = (!st || card.getAttribute('data-state') === st) && (!q || card.getAttribute('data-text').indexOf(q) > -1);
+        card.hidden = !ok;
+        if (ok) shown++;
+      });
+      if (none) none.hidden = shown > 0;
+    };
+    if (stateSel) stateSel.addEventListener('change', run);
+    if (text) text.addEventListener('input', run);
+  });
+
   // Shop filter and search
   var grid = document.getElementById('shop-grid');
   if (grid) {
