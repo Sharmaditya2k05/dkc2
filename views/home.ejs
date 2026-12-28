@@ -1,103 +1,87 @@
 <%- include('partials/top') %>
-<section class="hero">
-  <div class="wrap hero-in">
-    <div class="hero-copy">
-      <p class="eyebrow"><%= business.founder %> · <%= business.tagline %> · <%= business.taglineHi %></p>
-      <h1><%= t('home.hero.title') %></h1>
-      <p class="lead"><%= t('home.hero.sub') %></p>
+<% var ic = function (n, sz) { return include('partials/icon', { name: n, size: sz || 24 }); }; %>
+<% var waBuy = wa("Hello! I came across Dr Krishan Chandra's DKC&P mother cultures and would like to purchase."); %>
+<section class="home-hero">
+  <img src="/media/home/field.jpg" alt="" width="1080" height="1350" fetchpriority="high">
+  <div class="wrap">
+    <div class="home-hero-copy">
+      <p class="eyebrow-line"><%= business.tagline %> · <span lang="hi"><%= business.taglineHi %></span></p>
+      <h1><%= t('home.h.title') %></h1>
+      <p class="lead"><%= t('home.h.sub') %></p>
       <div class="btn-row">
-        <a class="btn btn-gold" href="<%= url('/shop') %>"><%= t('home.hero.cta') %></a>
-        <a class="btn btn-ghost-light" href="<%= wa("Hello! I came across Dr Krishan Chandra's DKC&P mother cultures and would like to purchase.") %>" target="_blank" rel="noopener"><%= t('home.hero.whatsapp') %></a>
+        <a class="btn btn-gold btn-lg" href="<%= url('/shop') %>"><%- ic('cart', 22) %><%= t('home.h.shop') %></a>
+        <a class="btn btn-outline btn-lg" href="<%= waBuy %>" target="_blank" rel="noopener"><%- ic('whatsapp', 22) %><%= t('home.hero.whatsapp') %></a>
       </div>
     </div>
-    <div class="hero-art">
-      <img src="/media/home/hero-banner.jpg" alt="DKC&P Eco Formulations product range" width="1280" height="640">
-    </div>
   </div>
 </section>
 
-<section class="section">
-  <div class="wrap quick-grid">
-    <a class="quick" href="<%= url('/shop') %>">
-      <strong><%= t('home.card.shop') %></strong><span><%= t('home.card.shop.sub') %></span>
-    </a>
-    <a class="quick" href="<%= url('/key-contributions') %>">
-      <strong><%= t('home.card.contrib') %></strong><span><%= t('home.card.contrib.sub') %></span>
-    </a>
-    <a class="quick" href="<%= url('/our-kisan-sevaks') %>">
-      <strong><%= t('home.card.sevaks') %></strong><span><%= t('home.card.sevaks.sub') %></span>
-    </a>
+<section class="hstats" aria-label="DKC in numbers">
+  <div class="wrap hstats-in">
+    <div class="hstat"><%- ic('people', 38) %><p><b>10,00,000+</b><span><%= t('stat.farmers') %></span></p></div>
+    <div class="hstat"><%- ic('flask', 36) %><p><b><%= t('stat.years') %></b><span><%= t('stat.years.sub') %></span></p></div>
+    <div class="hstat"><%- ic('trophy', 36) %><p><span><%= t('stat.honour') %></span><b><%= t('stat.gadkari') %></b></p></div>
+    <div class="hstat"><%- ic('india', 36) %><p><b><%= t('stat.india') %></b></p></div>
   </div>
 </section>
 
-<section class="section">
-  <div class="wrap">
-    <div class="section-head">
-      <h2><%= t('home.featured') %></h2>
-      <a class="more" href="<%= url('/shop') %>"><%= t('home.viewall') %> →</a>
+<div class="wrap">
+  <nav class="quick3" aria-label="Quick links">
+    <a href="<%= url('/shop') %>"><%- ic('cart', 36) %><span><%= t('home.q.shop') %></span><%- ic('right', 22) %></a>
+    <a href="<%= url('/key-contributions') %>"><%- ic('handsprout', 38) %><span><%= t('home.q.contrib') %></span><%- ic('right', 22) %></a>
+    <a href="<%= url('/our-kisan-sevaks') %>"><%- ic('people', 38) %><span><%= t('home.q.sevaks') %></span><%- ic('right', 22) %></a>
+  </nav>
+
+  <section class="home-sec">
+    <div class="sec-head">
+      <div>
+        <p class="kicker"><%= t('home.p.eyebrow') %></p>
+        <h2><%= t('home.p.title') %></h2>
+      </div>
+      <a class="more" href="<%= url('/shop') %>"><%= t('home.viewall') %><%- ic('arrow', 20) %></a>
     </div>
     <div class="grid products">
       <% featured.forEach(function (p) { %><%- include('partials/product-card', { p: p }) %><% }) %>
     </div>
-  </div>
-</section>
+  </section>
 
-<section class="section tint">
-  <div class="wrap how">
+  <section class="founder2" aria-labelledby="founder-h">
+    <div class="founder2-photo"><img src="/media/home/dr-at-desk.jpg" alt="<%= business.founder %>" loading="lazy" width="1400" height="933"></div>
+    <div class="founder2-text">
+      <p class="kicker"><%= t('home.f.eyebrow') %></p>
+      <h2 id="founder-h"><%= business.founder %> <span class="pill"><%= t('home.f.badge') %></span></h2>
+      <p><%= t('home.f.bio') %></p>
+      <a class="link-arrow" href="<%= url('/about-us') %>"><%= t('home.f.story') %><%- ic('arrow', 20) %></a>
+    </div>
+    <div class="honour">
+      <%- ic('trophy', 30) %>
+      <b><%= t('stat.honour') %> <%= t('stat.gadkari') %></b>
+      <p><%= t('home.f.honour') %></p>
+    </div>
+  </section>
+
+  <section class="benefits" aria-label="Benefits">
+    <div class="benefit"><%- ic('soil', 44) %><p><b><%= t('ben.soil') %></b><% if (lang === 'en') { %><span lang="hi">मिट्टी की उर्वरता बढ़ाएं</span><% } %></p></div>
+    <div class="benefit"><%- ic('chart', 44) %><p><b><%= t('ben.yield') %></b><% if (lang === 'en') { %><span lang="hi">अधिक उत्पादन पाएं</span><% } %></p></div>
+    <div class="benefit"><%- ic('recycle', 44) %><p><b><%= t('ben.waste') %></b><% if (lang === 'en') { %><span lang="hi">कचरे को उपयोगी खाद में बदलें</span><% } %></p></div>
+  </section>
+
+  <a class="vbanner" href="<%= url('/product-videos') %>">
+    <img src="/media/home/terraces.jpg" alt="" loading="lazy" width="1080" height="1346">
     <div>
-      <h2><%= t('home.how.title') %></h2>
-      <ol class="steps">
-        <li><%= t('home.how.1') %></li>
-        <li><%= t('home.how.2') %></li>
-        <li><%= t('home.how.3') %></li>
-        <li><%= t('home.how.4') %></li>
-      </ol>
-      <p class="muted"><%= t('contact.callwa') %>:
-        <% business.phones.forEach(function (p, i) { %><a href="tel:+91<%= p %>"><%= formatPhone(p) %></a><%= i < business.phones.length - 1 ? ', ' : '' %><% }) %>
-      </p>
+      <p class="kicker"><%= t('home.v.eyebrow') %></p>
+      <h2><%= t('home.v.title') %></h2>
+      <span class="play"><i><%- ic('play', 20) %></i><%= t('home.v.cta') %></span>
     </div>
-    <img class="rounded" src="/media/home/organic-promo.jpg" alt="100% organic farming with DKC mother cultures" loading="lazy" width="900" height="900">
-  </div>
-</section>
+  </a>
 
-<section class="section">
-  <div class="wrap founder">
-    <div class="founder-photos">
-      <img class="rounded" src="/media/home/dr-in-lab.jpg" alt="Dr. Krishan Chandra in the laboratory" loading="lazy" width="600" height="800">
-      <img class="rounded" src="/media/home/dr-at-desk.jpg" alt="Dr. Krishan Chandra" loading="lazy" width="600" height="400">
+  <section class="helpbar" aria-label="<%= t('home.help.title') %>">
+    <%- ic('leaf', 44) %>
+    <p class="helpbar-text"><b><%= t('home.help.title') %></b><span><%= t('home.help.sub') %></span></p>
+    <div class="helpbar-btns">
+      <a class="cta-pill" href="tel:+91<%= business.phones[0] %>"><%- ic('phone', 24) %><span><small><%= t('home.help.call') %></small><%= formatPhone(business.phones[0]) %></span></a>
+      <a class="cta-pill dark" href="<%= wa('Hello! I have a question about my crop.', '91' + business.phones[1]) %>" target="_blank" rel="noopener"><%- ic('whatsapp', 26) %><span><small><%= t('home.help.wa') %></small><%= formatPhone(business.phones[1]) %></span></a>
     </div>
-    <div>
-      <h2><%= t('home.meet') %></h2>
-      <p><%= founder.background %></p>
-      <p><%= founder.approach %></p>
-      <div class="btn-row">
-        <a class="btn" href="<%= url('/key-contributions') %>"><%= t('home.more') %></a>
-        <a class="btn btn-ghost" href="<%= wa("Hello! I came across Dr Krishan Chandra's DKC&P mother cultures and would like to purchase.") %>" target="_blank" rel="noopener"><%= t('home.connect') %></a>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section tint">
-  <div class="wrap">
-    <div class="section-head"><h2><%= t('home.pricelist') %></h2><span class="muted"><%= t('shop.incl') %></span></div>
-    <ul class="pricelist">
-      <% priceList.forEach(function (p) { %>
-        <li><a href="<%= url('/product/' + p.slug) %>"><span><%= p.title %></span><b><%= money(p.pricePaise) %></b></a></li>
-      <% }) %>
-    </ul>
-  </div>
-</section>
-
-<section class="section">
-  <div class="wrap">
-    <div class="section-head">
-      <h2><%= t('home.videos') %></h2>
-      <a class="more" href="<%= url('/product-videos') %>"><%= t('nav.videos') %> →</a>
-    </div>
-    <div class="grid videos">
-      <% homeVideos.forEach(function (v) { %><%- include('partials/video', { v: v }) %><% }) %>
-    </div>
-  </div>
-</section>
+  </section>
+</div>
 <%- include('partials/bottom') %>

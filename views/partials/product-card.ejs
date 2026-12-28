@@ -1,18 +1,18 @@
-<article class="card product-card" data-product data-title="<%= p.title.toLowerCase() %>" data-collections="<%= (p.collections || []).join('|') %>">
-  <a class="card-media" href="<%= url('/product/' + p.slug) %>">
-    <% if (p.images[0]) { %><img src="<%= p.images[0].thumb %>" alt="<%= p.title %>" loading="lazy" width="480" height="480"><% } %>
+<% var nm = splitTitle(p.title); %>
+<article class="pcard" data-product data-title="<%= p.title.toLowerCase() %>" data-collections="<%= (p.collections || []).join('|') %>">
+  <a class="pcard-media" href="<%= url('/product/' + p.slug) %>" tabindex="-1" aria-hidden="true">
+    <% if (p.images[0]) { %><img src="<%= p.images[0].thumb %>" alt="" loading="lazy" width="480" height="480"><% } %>
     <% if (p.ribbon) { %><span class="ribbon"><%= p.ribbon %></span><% } %>
   </a>
-  <div class="card-body">
-    <h3><a href="<%= url('/product/' + p.slug) %>"><%= p.title %></a></h3>
-    <% if (p.subtitle) { %><p class="card-sub"><%= p.subtitle %></p><% } %>
-    <div class="card-foot">
-      <span class="price"><%= money(p.pricePaise) %></span>
-      <% if (p.available) { %>
-        <button class="btn btn-small" type="button" data-add-to-cart="<%= p.slug %>"><%= t('product.add') %></button>
-      <% } else { %>
-        <span class="muted"><%= t('product.unavailable') %></span>
-      <% } %>
-    </div>
+  <div class="pcard-body">
+    <h3><a href="<%= url('/product/' + p.slug) %>" title="<%= p.title %>"><%= nm.en %></a></h3>
+    <% if (p.subtitle) { %><p class="pcard-sub"><%= p.subtitle %></p><% } %>
+    <% if (nm.hi) { %><p class="pcard-hi" lang="hi"><%= nm.hi %></p><% } %>
+    <p class="pcard-price"><b><%= money(p.pricePaise) %></b><% if (p.mrpPaise > p.pricePaise) { %><s><%= money(p.mrpPaise) %></s><% } %><small><%= t('shop.inclShort') %></small></p>
+    <% if (p.available) { %>
+      <button class="btn" type="button" data-add-to-cart="<%= p.slug %>"><%- include('icon', { name: 'cart', size: 18 }) %><%= t('product.add') %></button>
+    <% } else { %>
+      <span class="muted"><%= t('product.unavailable') %></span>
+    <% } %>
   </div>
 </article>

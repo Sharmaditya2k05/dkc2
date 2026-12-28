@@ -98,7 +98,7 @@ function createApp(options = {}) {
     const wa = (text, number) => 'https://wa.me/' + (number || config.business.whatsapp) + (text ? '?text=' + encodeURIComponent(text) : '');
     Object.assign(res.locals, {
       lang, t, url, wa, money: formatINR, business: config.business, nav: config.nav, footerLinks: config.footerLinks,
-      formatPhone: config.formatPhone, currentPath: req.path, siteUrl,
+      formatPhone: config.formatPhone, splitTitle, currentPath: req.path, siteUrl,
       langLinks: LANGS.map((l) => ({ code: l.code, name: l.name, href: withLang(l.code, req.path), current: l.code === lang })),
       langName: LANGS.find((l) => l.code === lang).name,
       gatewayName: gateway.label, gatewayLabel,
@@ -108,6 +108,16 @@ function createApp(options = {}) {
     });
     next();
   });
+
+  // Product titles mix English and Hindi ("TRICHO ट्राइको DKC®"); cards show them on two lines.
+  function splitTitle(title) {
+    // Devanagari or Bengali runs; a number joins the run only when Indic text follows it ("1 लीटर", not "500ML").
+    const re = /[\u0900-\u09FF](?:[\u0900-\u09FF\s()\u2013\-]|[0-9]+(?=\s*[\u0900-\u09FF]))*/g;
+    const hi = (title.match(re) || []).join(' ').replace(/\s+/g, ' ').replace(/[\s\u2013\-]+$/, '').trim();
+    let en = title.replace(re, ' ').replace(/\s+/g, ' ').trim();
+    en = en.replace(/(\s*\/)+$/, '').replace(/(\S*?(DKC)?®)\s+(DKC)?®$/, '$1').trim();
+    return { en: en || title, hi };
+  }
 
   const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
   const page = (view, locals) => (req, res) => res.render(view, typeof locals === 'function' ? locals(req, res) : locals || {});

@@ -12,32 +12,53 @@
 <meta property="og:image" content="<%= siteUrl + (ogImage || '/media/home/hero-banner.jpg') %>">
 <meta name="theme-color" content="#14432a">
 <link rel="icon" type="image/png" href="/media/brand/logo.png">
-<link rel="stylesheet" href="/css/site.css?v=6">
+<link rel="preload" href="/fonts/plus-jakarta-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/site.css?v=7">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<% var ico = function (n, sz) { return include('icon', { name: n, size: sz || 18 }); }; %>
+<% var isOn = function (path) { return currentPath === path || (path === '/shop' && currentPath.indexOf('/product/') === 0); }; %>
+<% var primary = ['/', '/shop', '/kachra-mitra-dkc', '/key-contributions', '/about-us']; %>
 <div class="strip">
   <div class="wrap strip-in">
-    <span class="strip-text"><%= t('top.strip') %></span>
+    <span class="strip-text"><%- ico('leaf', 16) %><%= t('top.strip2') %></span>
     <span class="strip-phones">
-      <% business.phones.slice(0, 3).forEach(function (p) { %><a href="tel:+91<%= p %>"><%= formatPhone(p) %></a><% }) %>
+      <% business.phones.slice(0, 3).forEach(function (p) { %><a href="tel:+91<%= p %>"><%- ico('phone', 15) %><%= formatPhone(p) %></a><% }) %>
     </span>
   </div>
 </div>
 <header class="site-header">
   <div class="wrap header-in">
     <a class="brand" href="<%= url('/') %>">
-      <img src="/media/brand/logo.png" alt="DKC" width="54" height="54">
+      <img src="/media/brand/logo-wide.png" alt="DKC" width="118" height="32">
       <span class="brand-text">
-        <strong>DKC&amp;P Eco Formulations</strong>
+        <strong><%= business.name %></strong>
         <small><%= business.founder %> · <%= t('brand.tagline') %></small>
       </span>
     </a>
+    <nav class="main-nav" aria-label="Main">
+      <% nav.filter(function (n) { return primary.indexOf(n.path) > -1; }).forEach(function (n) { %>
+        <a href="<%= url(n.path) %>"<% if (isOn(n.path)) { %> aria-current="page"<% } %>><%= t(n.key) %></a>
+      <% }) %>
+      <details class="nav-more">
+        <summary><%= t('nav.more') %><%- ico('chevron', 16) %></summary>
+        <div class="nav-more-list">
+          <% nav.filter(function (n) { return primary.indexOf(n.path) < 0; }).forEach(function (n) { %>
+            <a href="<%= url(n.path) %>"<% if (isOn(n.path)) { %> aria-current="page"<% } %>><%= t(n.key) %></a>
+          <% }) %>
+        </div>
+      </details>
+    </nav>
     <div class="header-actions">
+      <a class="icon-btn search-link" href="<%= url('/shop') %>#shop-search" aria-label="<%= t('nav.search') %>"><%- ico('search', 22) %></a>
+      <a class="icon-btn cart-link" href="<%= url('/cart') %>" aria-label="<%= t('nav.cart') %>">
+        <%- ico('cart', 24) %>
+        <span class="cart-count" data-cart-count hidden>0</span>
+      </a>
       <details class="lang-menu">
         <summary aria-label="<%= t('nav.language') %>: <%= langName %>">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c2.500 2.600 3.800 5.600 3.800 9S14.500 18.400 12 21M12 3C9.500 5.600 8.200 8.600 8.200 12s1.300 6.400 3.800 9"/></svg>
-          <span><%= langName %></span>
+          <%- ico('globe', 18) %><span><%= langName %></span>
         </summary>
         <ul>
           <% langLinks.forEach(function (l) { %>
@@ -45,10 +66,6 @@
           <% }) %>
         </ul>
       </details>
-      <a class="cart-link" href="<%= url('/cart') %>" aria-label="<%= t('nav.cart') %>">
-        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 4h2.2l2.3 11.2a1.5 1.5 0 0 0 1.5 1.2h8.3a1.5 1.5 0 0 0 1.5-1.2L20.5 8H6.3M10 20.2h.01M17 20.2h.01"/></svg>
-        <span class="cart-count" data-cart-count hidden>0</span>
-      </a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
         <span></span><span></span><span></span><b class="sr"><%= t('nav.menu') %></b>
       </button>
@@ -57,7 +74,7 @@
   <nav class="site-nav" id="site-nav" aria-label="Main">
     <div class="wrap nav-in">
       <% nav.forEach(function (n) { %>
-        <a href="<%= url(n.path) %>"<% if (currentPath === n.path || (n.path === '/shop' && currentPath.indexOf('/product/') === 0)) { %> aria-current="page"<% } %>><%= t(n.key) %></a>
+        <a href="<%= url(n.path) %>"<% if (isOn(n.path)) { %> aria-current="page"<% } %>><%= t(n.key) %><%- ico('right', 18) %></a>
       <% }) %>
     </div>
   </nav>

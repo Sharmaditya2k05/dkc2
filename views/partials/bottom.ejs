@@ -1,18 +1,43 @@
 </main>
+<% var fico = function (n, sz) { return include('icon', { name: n, size: sz || 18 }); }; %>
 <footer class="site-footer">
   <div class="wrap footer-grid">
-    <div>
-      <div class="footer-brand">
-        <img src="/media/brand/logo.png" alt="" width="48" height="48" loading="lazy">
-        <strong><%= business.name %></strong>
-      </div>
-      <p><%= t('footer.about') %></p>
-      <p class="muted-on-dark">GSTIN <%= business.gst %></p>
+    <div class="footer-about">
+      <a class="footer-brand" href="<%= url('/') %>">
+        <img src="/media/brand/logo-wide.png" alt="DKC" width="104" height="28" loading="lazy">
+        <span><strong><%= business.name %></strong><small><%= business.founder %> · <%= t('brand.tagline') %></small></span>
+      </a>
+      <ul class="footer-contact">
+        <li><%- fico('pin') %><span><%= business.address %></span></li>
+        <li><%- fico('phone') %><span><% business.phones.forEach(function (p, i) { %><a href="tel:+91<%= p %>"><%= formatPhone(p) %></a><%= i < business.phones.length - 1 ? ' | ' : '' %><% }) %><br><%= business.landline %></span></li>
+        <li><%- fico('mail') %><span><a href="mailto:<%= business.email %>"><%= business.email %></a><br>GSTIN: <%= business.gst %></span></li>
+      </ul>
     </div>
     <div>
-      <h2><%= t('footer.explore') %></h2>
+      <h2><%= t('footer.shop') %></h2>
       <ul>
-        <% nav.slice(1).forEach(function (n) { %><li><a href="<%= url(n.path) %>"><%= t(n.key) %></a></li><% }) %>
+        <li><a href="<%= url('/shop') %>"><%= t('footer.all') %></a></li>
+        <li><a href="<%= url('/kachra-mitra-dkc') %>"><%= t('nav.kachra') %></a></li>
+        <li><a href="<%= url('/product/owdc-dkc-original-waste-decomposer') %>">OWDC-DKC®</a></li>
+        <li><a href="<%= url('/product/tricho-dkc') %>">TRICHO-DKC®</a></li>
+        <li><a href="<%= url('/product/gaada-goumutra-dkc-1-litre-1') %>">Gaada Goumutra</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2><%= t('footer.company') %></h2>
+      <ul>
+        <% ['/about-us', '/key-contributions', '/our-kisan-sevaks', '/certificates', '/product-videos'].forEach(function (path) { var n = nav.find(function (x) { return x.path === path; }); %>
+          <li><a href="<%= url(n.path) %>"><%= t(n.key) %></a></li>
+        <% }) %>
+      </ul>
+    </div>
+    <div>
+      <h2><%= t('footer.help') %></h2>
+      <ul>
+        <li><a href="<%= url('/contact-us') %>"><%= t('nav.contact') %></a></li>
+        <li><a href="<%= url('/cart') %>"><%= t('nav.cart') %></a></li>
+        <li><a href="https://wa.me/c/<%= business.whatsapp %>" target="_blank" rel="noopener"><%= t('footer.wacat') %></a></li>
+        <li><a href="tel:+91<%= business.phones[0] %>"><%= t('home.help.call') %></a></li>
       </ul>
     </div>
     <div>
@@ -21,19 +46,13 @@
         <% footerLinks.forEach(function (n) { %><li><a href="<%= url(n.path) %>"><%= t(n.key) %></a></li><% }) %>
       </ul>
     </div>
-    <div>
-      <h2><%= t('footer.support') %></h2>
-      <ul>
-        <% business.phones.forEach(function (p) { %><li><a href="tel:+91<%= p %>"><%= formatPhone(p) %></a></li><% }) %>
-        <li><%= business.landline %></li>
-        <li><a href="mailto:<%= business.email %>"><%= business.email %></a></li>
-        <li><%= business.address %></li>
-      </ul>
-    </div>
   </div>
-  <div class="wrap footer-base">
-    <span>© <%= year %> <%= business.name %> <%= t('footer.rights') %></span>
-    <span class="pay-marks">UPI · <%= gatewayName %> · Cards · Net Banking</span>
+  <div class="footer-base">
+    <div class="wrap footer-base-in">
+      <span class="pay-line"><b><%= t('footer.pay') %>:</b> UPI · <%= gatewayName %> · Cards · Net Banking</span>
+      <span class="pay-marks" aria-hidden="true"><i class="pm-upi">UPI</i><i class="pm-paytm"><%= gatewayName %></i><i class="pm-visa">VISA</i><i class="pm-mc"><b></b><b></b></i><i class="pm-rupay">RuPay</i></span>
+      <span>© <%= year %> <%= business.name %> <%= t('footer.rights') %></span>
+    </div>
   </div>
 </footer>
 <a class="wa-float" href="<%= wa("Hello! I came across Dr Krishan Chandra's DKC&P mother cultures and would like to purchase.") %>" target="_blank" rel="noopener" aria-label="<%= t('home.hero.whatsapp') %>">
@@ -68,8 +87,8 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script type="application/json" id="client-data"><%- JSON.stringify(clientData).replace(/</g, '\\u003c') %></script>
 <% if (pageData) { %><script type="application/json" id="page-data"><%- JSON.stringify(pageData).replace(/</g, '\\u003c') %></script><% } %>
-<script src="/js/site.js?v=6" defer></script>
-<% if (assistantReady) { %><script src="/js/assistant.js?v=6" defer></script><% } %>
-<% if (typeof scripts !== 'undefined') { scripts.forEach(function (s) { %><script src="<%= s %>?v=6" defer></script><% }) } %>
+<script src="/js/site.js?v=7" defer></script>
+<% if (assistantReady) { %><script src="/js/assistant.js?v=7" defer></script><% } %>
+<% if (typeof scripts !== 'undefined') { scripts.forEach(function (s) { %><script src="<%= s %>?v=7" defer></script><% }) } %>
 </body>
 </html>
