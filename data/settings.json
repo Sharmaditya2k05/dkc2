@@ -1,6 +1,6 @@
 {
   "orderPrefix": "DKC",
-  "firstOrderNumber": 10001,
+  "firstOrderNumber": 50001,
   "shipping": {
     "flatPaise": 0,
     "freeAbovePaise": 0,

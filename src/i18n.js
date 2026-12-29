@@ -1,7 +1,7 @@
 'use strict';
 
 // Interface text. English and Hindi are in the table below; Marathi, Gujarati,
-// Bengali, Tamil and Kannada each have a file in ./locales. Long page content
+// Bengali, Tamil, Kannada, Telugu and Malayalam each have a file in ./locales. Long page content
 // and product descriptions are stored as written by the business (many are
 // already bilingual); the website assistant can explain them in any of these
 // languages.
@@ -13,6 +13,8 @@ const LANGS = [
   { code: 'bn', name: 'বাংলা', english: 'Bengali' },
   { code: 'ta', name: 'தமிழ்', english: 'Tamil' },
   { code: 'kn', name: 'ಕನ್ನಡ', english: 'Kannada' },
+  { code: 'te', name: 'తెలుగు', english: 'Telugu' },
+  { code: 'ml', name: 'മലയാളം', english: 'Malayalam' },
 ];
 const LANG_CODES = LANGS.map((l) => l.code);
 // Matches a language prefix at the start of a path: "/ta", "/ta/shop", "/ta?x=1".
@@ -281,6 +283,8 @@ const locales = {
   bn: require('./locales/bn'),
   ta: require('./locales/ta'),
   kn: require('./locales/kn'),
+  te: require('./locales/te'),
+  ml: require('./locales/ml'),
 };
 
 function isLang(code) {

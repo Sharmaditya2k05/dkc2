@@ -87,6 +87,7 @@ function createApp(options = {}) {
   // menu sticks and nobody is redirected twice.
   const STATE_LANG = {
     KA: 'kn', WB: 'bn', TR: 'bn', TN: 'ta', PY: 'ta', MH: 'mr', GJ: 'gu',
+    AP: 'te', TG: 'te', TS: 'te', KL: 'ml', LD: 'ml',
     UP: 'hi', BR: 'hi', MP: 'hi', RJ: 'hi', HR: 'hi', DL: 'hi', UT: 'hi', UK: 'hi', HP: 'hi', JH: 'hi', CT: 'hi', CG: 'hi', CH: 'hi',
   };
   const NO_GEO = /^\/(admin|api|paytm|phonepe|order|media|js|css|img|robots\.txt|sitemap)/;
@@ -107,7 +108,7 @@ function createApp(options = {}) {
     res.redirect(302, '/' + code + (req.url === '/' ? '' : req.url));
   });
 
-  // /hi/..., /mr/..., /gu/..., /bn/..., /ta/..., /kn/... serve the same pages
+  // /hi/..., /mr/..., /gu/..., /bn/..., /ta/..., /kn/..., /te/..., /ml/... serve the same pages
   // with the interface in that language.
   app.use((req, res, next) => {
     let lang = 'en';

@@ -28,7 +28,7 @@ const ask = (site, body, headers) => site.post('/api/assistant', body, headers);
 
 test('every language has every piece of interface text', () => {
   const keys = Object.keys(strings);
-  assert.deepEqual(LANGS.map((l) => l.code), ['en', 'hi', 'mr', 'gu', 'bn', 'ta', 'kn']);
+  assert.deepEqual(LANGS.map((l) => l.code), ['en', 'hi', 'mr', 'gu', 'bn', 'ta', 'kn', 'te', 'ml']);
   for (const [code, table] of Object.entries(locales)) {
     const missing = keys.filter((k) => typeof table[k] !== 'string' || !table[k].trim());
     assert.deepEqual(missing, [], code + ' is missing text');
@@ -41,10 +41,10 @@ test('every language has every piece of interface text', () => {
   assert.equal(LANG_PREFIX.exec('/terms-and-conditions'), null);
 });
 
-test('pages render in all seven languages with a language menu', async () => {
+test('pages render in all nine languages with a language menu', async () => {
   const site = await startSite();
   try {
-    const sample = { mr: 'दुकान', gu: 'દુકાન', bn: 'দোকান', ta: 'கடை', kn: 'ಅಂಗಡಿ' };
+    const sample = { mr: 'दुकान', gu: 'દુકાન', bn: 'দোকান', ta: 'கடை', kn: 'ಅಂಗಡಿ', te: "షాప్", ml: "ഷോപ്പ്" };
     for (const [code, word] of Object.entries(sample)) {
       for (const p of ['', '/shop', '/product/tricho-dkc', '/cart', '/checkout', '/contact-us', '/shipping-policy']) {
         const res = await site.get('/' + code + p);

@@ -15,7 +15,7 @@
 
 const DEFAULT_MODELS = 'openai/gpt-oss-120b,llama-3.3-70b-versatile,openai/gpt-oss-20b,llama-3.1-8b-instant';
 const DEFAULT_FAST_MODELS = 'llama-3.1-8b-instant,openai/gpt-oss-20b';
-const LANGUAGE_NAMES = { en: 'English', hi: 'Hindi', mr: 'Marathi', gu: 'Gujarati', bn: 'Bengali', ta: 'Tamil', kn: 'Kannada' };
+const LANGUAGE_NAMES = { en: 'English', hi: 'Hindi', mr: 'Marathi', gu: 'Gujarati', bn: 'Bengali', ta: 'Tamil', kn: 'Kannada', te: 'Telugu', ml: 'Malayalam' };
 
 class AssistantError extends Error {
   constructor(code, message) {
