@@ -16,9 +16,28 @@
   </div>
 </section>
 
+<section class="mm-banner" aria-labelledby="mm-title">
+  <div class="wrap mm-in">
+    <div class="mm-copy">
+      <p class="mm-kicker"><%- ic('bolt', 18) %><%= t('home.mm.kicker') %></p>
+      <h2 id="mm-title"><%= t('home.mm.title') %></h2>
+      <p><%= t('home.mm.sub') %></p>
+      <div class="btn-row">
+        <a class="btn btn-gold btn-lg" href="<%= url('/shop') %>?q=mass%20multiplication"><%- ic('cart', 22) %><%= t('home.mm.cta') %></a>
+        <a class="btn btn-outline-light btn-lg" href="<%= wa('Hello! Please tell me how to do mass multiplication of your products.') %>" target="_blank" rel="noopener"><%- ic('whatsapp', 22) %><%= t('home.mm.ask') %></a>
+      </div>
+    </div>
+    <ol class="mm-steps">
+      <li><span class="mm-ic"><%- ic('flask', 34) %></span><b><%= t('home.mm.s1') %></b></li>
+      <li><span class="mm-ic"><%- ic('drop', 34) %></span><b><%= t('home.mm.s2') %></b></li>
+      <li><span class="mm-ic"><%- ic('recycle', 34) %></span><b><%= t('home.mm.s3') %></b></li>
+    </ol>
+  </div>
+</section>
+
 <section class="hstats" aria-label="DKC in numbers">
   <div class="wrap hstats-in">
-    <div class="hstat"><%- ic('people', 38) %><p><b>10,00,000+</b><span><%= t('stat.farmers') %></span></p></div>
+    <div class="hstat"><%- ic('people', 38) %><p><b>40,00,000+</b><span><%= t('stat.farmers') %></span></p></div>
     <div class="hstat"><%- ic('flask', 36) %><p><b><%= t('stat.years') %></b><span><%= t('stat.years.sub') %></span></p></div>
     <div class="hstat"><%- ic('trophy', 36) %><p><span><%= t('stat.honour') %></span><b><%= t('stat.gadkari') %></b></p></div>
     <div class="hstat"><%- ic('india', 36) %><p><b><%= t('stat.india') %></b></p></div>
@@ -81,6 +100,7 @@
     <div class="helpbar-btns">
       <a class="cta-pill" href="tel:+91<%= business.phones[0] %>"><%- ic('phone', 24) %><span><small><%= t('home.help.call') %></small><%= formatPhone(business.phones[0]) %></span></a>
       <a class="cta-pill dark" href="<%= wa('Hello! I have a question about my crop.', '91' + business.phones[1]) %>" target="_blank" rel="noopener"><%- ic('whatsapp', 26) %><span><small><%= t('home.help.wa') %></small><%= formatPhone(business.phones[1]) %></span></a>
+      <a class="cta-pill" href="https://wa.me/c/919266300441" target="_blank" rel="noopener"><%- ic('whatsapp', 26) %><span><small><%= t('footer.wacat') %></small><%= formatPhone('9266300441') %></span></a>
     </div>
   </section>
 </div>

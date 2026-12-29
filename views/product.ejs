@@ -26,6 +26,7 @@
     <div class="pdp-buy">
       <% if (product.ribbon) { %><span class="pill"><%= product.ribbon %></span><% } %>
       <h1><%= nm.en %><% if (nm.hi) { %> <span lang="hi"><%= nm.hi %></span><% } %></h1>
+      <% if (nm.mm) { %><p class="mm-note"><%- ic('recycle', 22) %><span><%= t('product.mm') %></span></p><% } %>
       <% if (product.subtitle) { %><p class="pdp-lead"><%= product.subtitle %></p><% } %>
       <% if (product.summary) { %><p class="pdp-summary"><%= product.summary %></p><% } %>
       <p class="pdp-price">

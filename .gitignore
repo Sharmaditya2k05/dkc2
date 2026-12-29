@@ -6,3 +6,4 @@ data/enquiries/
 .vercel/
 *.log
 .claude/
+.vercel

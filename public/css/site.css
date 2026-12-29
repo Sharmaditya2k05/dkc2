@@ -1203,3 +1203,22 @@ h1, h2, h3 { letter-spacing: -.01em; }
   .admin .admin-grid { grid-template-columns: 1fr; }
 }
 .policy-layout > * { min-width: 0; }
+
+/* ---- mass multiplication */
+.mm-banner { background: linear-gradient(120deg, var(--green-900) 0%, #1f5a32 100%); color: #fff; }
+.mm-in { display: grid; grid-template-columns: 1.25fr 1fr; gap: 40px; align-items: center; padding: 44px 0; }
+.mm-in > * { min-width: 0; }
+.mm-kicker { display: inline-flex; align-items: center; gap: 8px; background: var(--gold, #e0a526); color: var(--green-900); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: .8rem; padding: 6px 14px; border-radius: 999px; margin-bottom: 14px; }
+.mm-copy h2 { font-family: var(--serif); font-weight: 900; font-size: clamp(1.6rem, 3.2vw, 2.4rem); line-height: 1.18; color: #fff; margin-bottom: 12px; }
+.mm-copy p { color: #e4eedf; font-size: 1.06rem; margin-bottom: 22px; max-width: 34em; }
+.mm-copy .btn-row { gap: 12px; }
+.btn-outline-light { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,.7); }
+.btn-outline-light:hover { background: rgba(255,255,255,.12); color: #fff; }
+.mm-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; counter-reset: mm; }
+.mm-steps li { counter-increment: mm; display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-radius: 16px; padding: 14px 18px; }
+.mm-steps li::before { content: counter(mm); font-weight: 900; color: var(--green-900); background: #fff; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: .9rem; }
+.mm-ic { color: var(--gold, #e0a526); display: inline-flex; }
+.mm-steps b { font-size: 1.04rem; }
+.mm-note { display: flex; gap: 10px; align-items: flex-start; background: #eef6e8; border: 1px solid #cfe3c1; color: var(--green-900); border-radius: 12px; padding: 10px 14px; margin: 4px 0 12px; font-weight: 600; }
+.mm-note .ic { flex: none; color: var(--green-700); margin-top: 1px; }
+@media (max-width: 860px) { .mm-in { grid-template-columns: 1fr; gap: 24px; padding: 32px 0; } .mm-copy .btn { width: 100%; justify-content: center; } }

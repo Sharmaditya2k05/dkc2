@@ -66,7 +66,7 @@ const strings = {
   'nav.more': ['More', 'और'],
   'nav.search': ['Search products', 'उत्पाद खोजें'],
   'home.h.title': ['100% organic farming with Dr. Krishan Chandra’s original mother cultures', 'डॉ. कृष्ण चंद्र जी के ओरिजिनल मदर कल्चर से 100% जैविक खेती'],
-  'home.h.sub': ['Trusted by over 10 lakh farmers for healthier soil, stronger crops and lower costs.', '10 लाख से ज़्यादा किसानों का भरोसा: स्वस्थ मिट्टी, मज़बूत फसल और कम लागत।'],
+  'home.h.sub': ['Trusted and used by 40 lakh farmers in India and around the world.', 'भारत और दुनिया भर के 40 लाख किसान इस पर भरोसा करते हैं और इसका इस्तेमाल करते हैं।'],
   'home.h.shop': ['Shop now', 'अभी खरीदें'],
   'stat.farmers': ['farmers', 'किसान'],
   'stat.years': ['25+ years', '25+ वर्ष'],
@@ -264,6 +264,15 @@ const strings = {
   'fulfil.PACKED': ['Packed', 'पैक हो गया'],
   'fulfil.SHIPPED': ['Shipped', 'भेज दिया गया'],
   'fulfil.DELIVERED': ['Delivered', 'डिलीवर हो गया'],
+  'home.mm.kicker': ["Our USP", "हमारी खासियत"],
+  'home.mm.title': ["Mass Multiplication — buy once, make more again and again", "मास मल्टीप्लिकेशन — एक बार खरीदें, बार-बार बनाएं"],
+  'home.mm.sub': ["Just add water to our mother culture and it multiplies into fresh product. Keep a little to make the next batch and carry on — practically unlimited supply from one pack.", "हमारे मदर कल्चर में बस पानी मिलाएं और यह बढ़कर नया उत्पाद बन जाता है। उसी में से थोड़ा लेकर अगला बैच बनाएं और ऐसे ही बनाते रहें — एक पैक से लगभग असीमित उत्पाद।"],
+  'home.mm.s1': ["1 pack of mother culture", "मदर कल्चर का 1 पैक"],
+  'home.mm.s2': ["Add water", "पानी मिलाएं"],
+  'home.mm.s3': ["Make product again and again", "बार-बार उत्पाद बनाएं"],
+  'home.mm.cta': ["See Mass Multiplication products", "मास मल्टीप्लिकेशन उत्पाद देखें"],
+  'home.mm.ask': ["Ask how to multiply", "बढ़ाने का तरीका पूछें"],
+  'product.mm': ["Mass Multiplication: add water to this mother culture to multiply it into more product, again and again.", "मास मल्टीप्लिकेशन: इस मदर कल्चर में पानी मिलाकर इसे बार-बार और उत्पाद में बढ़ाया जा सकता है।"],
 };
 
 const locales = {

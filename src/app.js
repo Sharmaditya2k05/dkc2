@@ -81,6 +81,32 @@ function createApp(options = {}) {
   app.use(express.urlencoded({ extended: false, limit: '60kb' }));
 
   // ---------------------------------------------------------------- language
+  // First visit with no language chosen yet: pick the state's language from
+  // Vercel's location headers (Karnataka -> Kannada, West Bengal -> Bengali, ...).
+  // The choice is remembered in a "lang" cookie, so picking English from the
+  // menu sticks and nobody is redirected twice.
+  const STATE_LANG = {
+    KA: 'kn', WB: 'bn', TR: 'bn', TN: 'ta', PY: 'ta', MH: 'mr', GJ: 'gu',
+    UP: 'hi', BR: 'hi', MP: 'hi', RJ: 'hi', HR: 'hi', DL: 'hi', UT: 'hi', UK: 'hi', HP: 'hi', JH: 'hi', CT: 'hi', CG: 'hi', CH: 'hi',
+  };
+  const NO_GEO = /^\/(admin|api|paytm|phonepe|order|media|js|css|img|robots\.txt|sitemap)/;
+  const readCookie = (req, name) => {
+    const m = new RegExp('(?:^|;\\s*)' + name + '=([^;]*)').exec(req.headers.cookie || '');
+    return m ? decodeURIComponent(m[1]) : null;
+  };
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' || LANG_PREFIX.test(req.url) || NO_GEO.test(req.path)) return next();
+    if (readCookie(req, 'lang')) return next();
+    if (/bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp/i.test(req.headers['user-agent'] || '')) return next();
+    if (!/text\/html/.test(req.headers.accept || '')) return next();
+    if ((req.headers['x-vercel-ip-country'] || '').toUpperCase() !== 'IN') return next();
+    const code = STATE_LANG[(req.headers['x-vercel-ip-country-region'] || '').toUpperCase()];
+    if (!code || !isLang(code)) return next();
+    res.cookie('lang', code, { maxAge: 365 * 24 * 3600 * 1000, sameSite: 'lax', secure: req.secure || req.headers['x-forwarded-proto'] === 'https', path: '/' });
+    res.set('Vary', 'Cookie');
+    res.redirect(302, '/' + code + (req.url === '/' ? '' : req.url));
+  });
+
   // /hi/..., /mr/..., /gu/..., /bn/..., /ta/..., /kn/... serve the same pages
   // with the interface in that language.
   app.use((req, res, next) => {
@@ -92,6 +118,9 @@ function createApp(options = {}) {
       if (req.url[0] !== '/') req.url = '/' + req.url;
     }
     req.lang = lang;
+    if (req.method === 'GET' && !NO_GEO.test(req.url) && readCookie(req, 'lang') !== lang && /text\/html/.test(req.headers.accept || '')) {
+      res.cookie('lang', lang, { maxAge: 365 * 24 * 3600 * 1000, sameSite: 'lax', secure: req.secure || req.headers['x-forwarded-proto'] === 'https', path: '/' });
+    }
     const t = translator(lang, words);
     const withLang = (code, p) => (code === 'en' ? p : (p === '/' ? '/' + code : '/' + code + p));
     const url = (p) => withLang(lang, p);
@@ -110,13 +139,17 @@ function createApp(options = {}) {
   });
 
   // Product titles mix English and Hindi ("TRICHO ट्राइको DKC®"); cards show them on two lines.
-  function splitTitle(title) {
+  function splitTitle(full) {
+    // A trailing "(Mass Multiplication)" tag stays with the English name.
+    const mm = / *\(Mass Multiplication\)\s*$/i.test(full);
+    const title = full.replace(/ *\(Mass Multiplication\)\s*$/i, '');
     // Devanagari or Bengali runs; a number joins the run only when Indic text follows it ("1 लीटर", not "500ML").
     const re = /[\u0900-\u09FF](?:[\u0900-\u09FF\s()\u2013\-]|[0-9]+(?=\s*[\u0900-\u09FF]))*/g;
     const hi = (title.match(re) || []).join(' ').replace(/\s+/g, ' ').replace(/[\s\u2013\-]+$/, '').trim();
     let en = title.replace(re, ' ').replace(/\s+/g, ' ').trim();
     en = en.replace(/(\s*\/)+$/, '').replace(/(\S*?(DKC)?®)\s+(DKC)?®$/, '$1').trim();
-    return { en: en || title, hi };
+    en = en || title;
+    return { en: mm ? en + ' (Mass Multiplication)' : en, hi, mm };
   }
 
   const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
